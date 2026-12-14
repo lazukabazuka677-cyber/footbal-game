@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5 მილიარდი: FIFA აუქციონი და პენალტები</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+Georgian:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       სტადიონის ატმოსფერო, 3D ბანქო და საფეხბურთო მოედნის ვიზუალური გაფორმება
+       ========================================================================= */
+    :root {
+      --stadium-night: #040d09;
+      --turf-dark: #0a291b;
+      --turf-light: #103a27;
+      --gold-glow: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans Georgian', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #f8fafc;
+      background-color: var(--stadium-night);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 15% -5%, rgba(250, 204, 21, 0.22), transparent 60%),
+        radial-gradient(ellipse 75% 42% at 85% -5%, rgba(56, 189, 248, 0.22), transparent 60%),
+        radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.22), transparent 65%),
+        linear-gradient(180deg, #061811 0%, #030907 100%);
+      overflow-x: hidden;
+    }
+
+    /* სტადიონის ზედა პროჟექტორების ნათება */
+    .stadium-floodlights::before,
+    .stadium-floodlights::after {
+      content: "";
+      position: fixed;
+      top: -60px;
+      width: 320px;
+      height: 320px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(75px);
+      opacity: 0.32;
+    }
+    .stadium-floodlights::before {
+      left: -40px;
+      background: radial-gradient(circle, #fef08a, transparent 70%);
+    }
+    .stadium-floodlights::after {
+      right: -40px;
+      background: radial-gradient(circle, #7dd3fc, transparent 70%);
+    }
+
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(14, 34, 27, 0.92), rgba(5, 13, 10, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .btn-3d {
+      transition: transform 0.13s ease, box-shadow 0.13s ease, filter 0.13s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .btn-3d:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 3D სეკრეტ ბანქოს და FIFA კარტის სცენა */
+    .perspective-stage {
+      perspective: 1450px;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      min-height: 430px;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+
+    .card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-side {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+      overflow: hidden;
+    }
+
+    /* დახურული სეკრეტ მხარე */
+    .secret-side {
+      background:
+        radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.26), transparent 56%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 8px, transparent 8px, transparent 16px),
+        linear-gradient(155deg, #132c42 0%, #0a1726 55%, #050b14 100%);
+      border: 2px solid rgba(250, 204, 21, 0.78);
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.8),
+        0 0 38px rgba(250, 204, 21, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* გახსნილი FIFA ბარათის მხარე */
+    .fifa-side {
+      transform: rotateY(180deg);
+      box-shadow:
+        0 26px 55px rgba(0, 0, 0, 0.85),
+        0 0 42px rgba(16, 185, 129, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .fifa-icon {
+      background: linear-gradient(145deg, #fef9c3 0%, #facc15 35%, #a16207 82%, #fde047 100%);
+      border: 2px solid #fef9c3;
+    }
+
+    .fifa-toty {
+      background: linear-gradient(145deg, #93c5fd 0%, #2563eb 42%, #172554 88%, #facc15 100%);
+      border: 2px solid #fde047;
+    }
+
+    .fifa-special {
+      background: linear-gradient(145deg, #6ee7b7 0%, #059669 45%, #064e3b 92%, #34d399 100%);
+      border: 2px solid #a7f3d0;
+    }
+
+    .fifa-gold {
+      background: linear-gradient(145deg, #fde68a 0%, #d97706 48%, #451a03 95%, #fbbf24 100%);
+      border: 2px solid #fef3c7;
+    }
+
+    /* მწვანე საფეხბურთო მოედნის გაფორმება (გაზონის ზოლები, თეთრი ხაზები, ცენტრალური წრე, საჯარიმო) */
+    .football-pitch-bg {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #0d3522 0px,
+          #0d3522 36px,
+          #11422b 36px,
+          #11422b 72px
+        );
+      border: 3px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        inset 0 0 35px rgba(0, 0, 0, 0.55),
+        0 18px 40px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    /* ცენტრალური ხაზი და ცენტრალური წრე */
+    .football-pitch-bg::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .football-pitch-bg::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 96px;
+      height: 96px;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    /* საჯარიმო მოედნები */
+    .penalty-box-top {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52%;
+      height: 54px;
+      border-left: 2px solid rgba(255, 255, 255, 0.42);
+      border-right: 2px solid rgba(255, 255, 255, 0.42);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .penalty-box-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52%;
+      height: 54px;
+      border-left: 2px solid rgba(255, 255, 255, 0.42);
+      border-right: 2px solid rgba(255, 255, 255, 0.42);
+      border-top: 2px solid rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    /* პენალტების 3D კარის არენა */
+    .shootout-arena {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(250, 204, 21, 0.18), transparent 52%),
+        repeating-linear-gradient(180deg, #0b2b1c 0px, #0b2b1c 28px, #0f3825 28px, #0f3825 56px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: inset 0 15px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .goal-net {
+      border-top: 8px solid #ffffff;
+      border-left: 8px solid #ffffff;
+      border-right: 8px solid #ffffff;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 2px, transparent 2px, transparent 24px),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 2px, transparent 2px, transparent 24px),
+        rgba(3, 12, 9, 0.48);
+      box-shadow: 0 0 32px rgba(255, 255, 255, 0.18);
+    }
+
+    #gk-keeper {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #penalty-ball {
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: min(92vw, 430px);
+    }
+  </style>
+</head>
+<body class="stadium-floodlights p-3 sm:p-5 md:p-7">
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto space-y-5">
+    <!-- =====================================================================
+         ზედა ნავიგაციის პანელი
+         ===================================================================== -->
+    <header class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold">
+          <span>⚽ 5 მილიარდი € (5,000 მლნ €)</span>
+          <span>•</span>
+          <span>11 ძირითადი + 5 სათადარიგო</span>
+          <span>•</span>
+          <span>10-წამიანი 3D აუქციონი</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
+          5 მილიარდი: FIFA აუქციონი და პენალტები
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300">
+          1 სეკრეტ ბანქო • +5 / +10 / +100 მლნ € • „კაი, ჰქონდეს!“ • 1-1 მისტერ ბოქსი • 2 ან 4 მოთამაშე • 5-5 პენალტი
+        </p>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button
+          id="nav-setup"
+          type="button"
+          class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-extrabold border border-white/15"
+        >
+          მთავარი ეკრანი
+        </button>
+        <button
+          id="nav-auction"
+          type="button"
+          disabled
+          class="btn-3d px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black"
+        >
+          3D აუქციონი
+        </button>
+        <button
+          id="nav-mystery"
+          type="button"
+          disabled
+          class="btn-3d px-4 py-2.5 rounded-2xl bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 text-xs sm:text-sm font-black"
+        >
+          1-1 მისტერ ბოქსი
+        </button>
+        <button
+          id="nav-penalties"
+          type="button"
+          disabled
+          class="btn-3d px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black"
+        >
+          პენალტები (5-5)
+        </button>
+        <button
+          id="nav-reset"
+          type="button"
+          class="btn-3d px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-extrabold"
+        >
+          თავიდან
+        </button>
+      </nav>
+    </header>
+
+    <!-- =====================================================================
+         ეკრანი 1: მთავარი ეკრანი (Setup) — 2 ან 4 მოთამაშე (მესამე მოთამაშის ველის გარეშე)
+         ===================================================================== -->
+    <section id="screen-setup" class="glass-panel rounded-3xl p-5 sm:p-8 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-amber-300">ტურნირისა და მოთამაშეების არჩევა</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            თითოეული მოთამაშე იწყებს <strong class="text-emerald-400">5,000 მლნ € (5 მილიარდი €)</strong> ბიუჯეტით. აირჩიეთ <strong class="text-emerald-300">2 მოთამაშე (ფინალი)</strong> ან <strong class="text-amber-300">4 მოთამაშე (ნახევარფინალები და ფინალი)</strong>.
+          </p>
+        </div>
+
+        <div class="inline-flex flex-wrap rounded-2xl bg-slate-950/90 p-1.5 border border-white/15 gap-1.5">
+          <button
+            id="btn-mode-2"
+            type="button"
+            class="btn-3d px-4 py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black"
+          >
+            2 მოთამაშე (ფინალი)
+          </button>
+          <button
+            id="btn-mode-4"
+            type="button"
+            class="btn-3d px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-black"
+          >
+            4 მოთამაშე (ნახევარფინალები და ფინალი)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-მოთამაშიანი ველები -->
+      <div id="setup-grid-2p" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-slate-950/80 border border-emerald-400/40 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-wider text-emerald-400">მოთამაშე 1</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-black">5,000 მლნ €</span>
+          </div>
+          <label for="input-2p-1" class="block text-xs text-slate-300">სახელი / გუნდის სახელი</label>
+          <input
+            id="input-2p-1"
+            type="text"
+            value="მოთამაშე 1"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-emerald-400"
+          />
+          <p class="text-[11px] text-slate-400">ფინალის მონაწილე #1 • 11 ძირითადი + 5 სათადარიგო</p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/80 border border-sky-400/40 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-wider text-sky-400">მოთამაშე 2</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-black">5,000 მლნ €</span>
+          </div>
+          <label for="input-2p-2" class="block text-xs text-slate-300">სახელი / გუნდის სახელი</label>
+          <input
+            id="input-2p-2"
+            type="text"
+            value="მოთამაშე 2"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-sky-400"
+          />
+          <p class="text-[11px] text-slate-400">ფინალის მონაწილე #2 • 11 ძირითადი + 5 სათადარიგო</p>
+        </div>
+      </div>
+
+      <!-- 4-მოთამაშიანი ველები (ნახევარფინალი 1 და ნახევარფინალი 2) -->
+      <div id="setup-grid-4p" class="hidden grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-slate-950/80 border border-emerald-400/40 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-400">მოთამაშე 1 (1/2 ფინალი 1)</span>
+            <span class="text-xs font-extrabold text-emerald-300">5,000 მლნ €</span>
+          </div>
+          <input
+            id="input-4p-1"
+            type="text"
+            value="მოთამაშე 1"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-400"
+          />
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/80 border border-sky-400/40 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-sky-400">მოთამაშე 2 (1/2 ფინალი 1)</span>
+            <span class="text-xs font-extrabold text-emerald-300">5,000 მლნ €</span>
+          </div>
+          <input
+            id="input-4p-2"
+            type="text"
+            value="მოთამაშე 2"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-sky-400"
+          />
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/80 border border-amber-400/40 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">მოთამაშე 3 (1/2 ფინალი 2)</span>
+            <span class="text-xs font-extrabold text-emerald-300">5,000 მლნ €</span>
+          </div>
+          <input
+            id="input-4p-3"
+            type="text"
+            value="მოთამაშე 3"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-300"
+          />
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/80 border border-fuchsia-400/40 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-fuchsia-300">მოთამაშე 4 (1/2 ფინალი 2)</span>
+            <span class="text-xs font-extrabold text-emerald-300">5,000 მლნ €</span>
+          </div>
+          <input
+            id="input-4p-4"
+            type="text"
+            value="მოთამაშე 4"
+            maxlength="24"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-fuchsia-300"
+          />
+        </div>
+      </div>
+
+      <!-- წესების მიმოხილვა -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-4">
+          <div class="font-black text-amber-300 mb-1">1. 1 სეკრეტ 3D ბანქო</div>
+          <p class="text-slate-300">დახურულ ბანქოზე ჩანს მხოლოდ საწყისი ფასი და კითხვის ნიშანი. მოგებისას იხსნება 3D FIFA კარტი.</p>
+        </div>
+        <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-4">
+          <div class="font-black text-emerald-300 mb-1">2. 10-წამიანი აუქციონი</div>
+          <p class="text-slate-300">მოუმატეთ +5, +10 ან +100 მლნ €, ან დააჭირეთ „კაი, ჰქონდეს!“. 10 წამის გასვლისას კარტი გადადის ბოლო ფსონის ავტორს.</p>
+        </div>
+        <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-4">
+          <div class="font-black text-sky-300 mb-1">3. 11+5 მოედანზე და სკამზე</div>
+          <p class="text-slate-300">შეაგროვეთ 11 ძირითადი და 5 სათადარიგო მოთამაშე და შეცვალეთ ისინი მოედანსა და სკამს შორის.</p>
+        </div>
+        <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-4">
+          <div class="font-black text-fuchsia-300 mb-1">4. 1-1 მისტერ ბოქსი და პენალტები</div>
+          <p class="text-slate-300">ცნობილი შეთავაზება vs საიდუმლო ყუთი და 5-5 დარტყმიანი პენალტების სერია (OVR გავლენით).</p>
+        </div>
+      </div>
+
+      <!-- დიდი, მკაფიო ღილაკი "თამაშის დაწყება" -->
+      <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div id="setup-summary-text" class="text-xs sm:text-sm font-extrabold text-emerald-300">
+          არჩეული რეჟიმი: 2 მოთამაშე (ფინალი) • 5,000 მლნ € ბიუჯეტი თითოეულს
+        </div>
+        <button
+          id="btn-start-game"
+          type="button"
+          class="btn-3d w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-emerald-300 to-amber-300 text-slate-950 text-base sm:text-lg font-black tracking-wide shadow-2xl"
+        >
+          ⚽ თამაშის დაწყება
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ეკრანი 2: 3D სეკრეტ ბანქოს აუქციონი + მოედანი და 11+5 შემადგენლობა
+         ===================================================================== -->
+    <section id="screen-auction" class="hidden space-y-6">
+      <!-- აუქციონის სტატუსის და ტაიმერის ბანერი -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-black">
+            <span id="auction-mode-pill">2 მოთამაშე • ფინალი</span>
+            <span>•</span>
+            <span id="auction-lot-label">ლოტი #1</span>
+          </div>
+          <h2 id="auction-headline" class="text-xl sm:text-2xl font-black text-white">
+            დაიდო 1 სეკრეტ 3D ბანქო — გააკეთე ფსონი!
+          </h2>
+          <p id="auction-subline" class="text-xs sm:text-sm font-bold text-amber-300">
+            აირჩიე აქტიური მოთამაშე და დაამატე +5, +10 ან +100 მლნ €
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div id="timer-box" class="rounded-2xl bg-amber-400/15 border-2 border-amber-400 px-5 py-2.5 text-center min-w-[115px]">
+            <div class="text-[10px] uppercase font-black text-amber-200">დარჩენილი დრო</div>
+            <div id="timer-seconds" class="text-2xl font-black text-amber-300 tabular-nums">10 წმ</div>
+          </div>
+
+          <button
+            id="btn-deal-next-card"
+            type="button"
+            class="btn-3d px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-black"
+          >
+            ახალი 1 სეკრეტ ბანქო
+          </button>
+
+          <button
+            id="btn-open-mystery-from-auction"
+            type="button"
+            class="btn-3d px-4 py-3 rounded-2xl bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 text-xs sm:text-sm font-black"
+          >
+            1-1 მისტერ ბოქსი
+          </button>
+
+          <button
+            id="btn-open-penalties-from-auction"
+            type="button"
+            class="btn-3d px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black"
+          >
+            პენალტებზე გადასვლა →
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D სეკრეტ ბანქო (მარცხნივ) + ფსონების მართვა (მარჯვნივ) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 perspective-stage">
+          <div id="card-3d-flipper" class="card-flipper">
+            <!-- დახურული სეკრეტ მხარე: ჩანს მხოლოდ საწყისი ფასი და კითხვის ნიშანი -->
+            <div class="card-side secret-side p-6 flex flex-col justify-between items-center text-center">
+              <div class="w-full flex items-center justify-between text-xs font-black text-amber-300">
+                <span>SECRET 3D CARD</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40">1 ცალი</span>
+              </div>
+
+              <div class="space-y-4 my-auto">
+                <div class="w-28 h-28 mx-auto rounded-full bg-amber-400/15 border-2 border-amber-300/80 flex items-center justify-center text-6xl font-black text-amber-300 shadow-2xl">
+                  ?
+                </div>
+                <div class="text-sm font-extrabold text-slate-200">საიდუმლო ფეხბურთელი</div>
+                <div class="inline-block px-6 py-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xl sm:text-2xl shadow-xl">
+                  ფასი: <span id="secret-initial-price">50</span> მლნ €
+                </div>
+              </div>
+
+              <div class="text-[11px] text-slate-300/85">
+                სახელი, გვარი და FIFA რეიტინგი გამოჩნდება ბანქოს მოგებისთანავე
+              </div>
+            </div>
+
+            <!-- გახსნილი FIFA ბარათის მხარე -->
+            <div id="fifa-card-back" class="card-side fifa-side fifa-gold p-5 flex flex-col justify-between text-slate-950">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div id="fifa-card-ovr" class="text-4xl sm:text-5xl font-black leading-none">91</div>
+                  <div id="fifa-card-pos" class="text-sm font-black uppercase mt-1">LW</div>
+                  <div id="fifa-card-club" class="text-xs font-extrabold opacity-85 mt-0.5">PSG</div>
+                </div>
+                <div class="text-right space-y-1.5">
+                  <span id="fifa-card-tier" class="inline-block px-3 py-1 rounded-full bg-slate-950/90 text-amber-300 text-[11px] font-black">
+                    FIFA TOTY
+                  </span>
+                  <div id="fifa-card-price" class="px-3 py-1 rounded-xl bg-slate-950 text-emerald-300 text-xs font-black">
+                    180 მლნ €
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center text-center my-2">
+                <div id="fifa-card-initials" class="w-24 h-24 rounded-2xl bg-slate-950/90 text-amber-300 border-2 border-white/80 flex items-center justify-center text-2xl font-black shadow-2xl">
+                  ხკ
+                </div>
+                <h3 id="fifa-card-name" class="text-xl sm:text-2xl font-black mt-2.5 leading-tight">
+                  ხვიჩა კვარაცხელია
+                </h3>
+                <div id="fifa-card-winner" class="text-xs font-extrabold mt-1.5 px-3.5 py-1 rounded-full bg-slate-950/85 text-white">
+                  მოგებული ფეხბურთელი
+                </div>
+              </div>
+
+              <div class="grid grid-cols-6 gap-1.5 bg-slate-950/90 text-white rounded-2xl p-2.5 text-center text-[11px] font-black">
+                <div><div class="text-amber-300">PAC</div><div id="fifa-stat-pac">91</div></div>
+                <div><div class="text-amber-300">SHO</div><div id="fifa-stat-sho">87</div></div>
+                <div><div class="text-amber-300">PAS</div><div id="fifa-stat-pas">86</div></div>
+                <div><div class="text-amber-300">DRI</div><div id="fifa-stat-dri">94</div></div>
+                <div><div class="text-amber-300">DEF</div><div id="fifa-stat-def">42</div></div>
+                <div><div class="text-amber-300">PHY</div><div id="fifa-stat-phy">77</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- მარჯვენა პანელი: აქტიური მოთამაშის ფსონები და ლოგი -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass-panel rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-amber-300">ფსონის გაზრდა და „კაი, ჰქონდეს!“</h3>
+                <p class="text-xs text-slate-300">
+                  აირჩიეთ მოთამაშე და დააჭირეთ +5, +10 ან +100 მლნ €. ყოველ ფსონზე 10-წამიანი ტაიმერი ახლდება!
+                </p>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">მიმდინარე ფსონი</div>
+                <div id="live-bid-price" class="text-2xl font-black text-emerald-400">50 მლნ €</div>
+              </div>
+            </div>
+
+            <!-- მოთამაშის გადამრთველი ტაბები -->
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-300">აქტიური მოთამაშე (ვისი სვლაცაა ფსონის დასადებად):</div>
+              <div id="active-bidder-tabs" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- აქტიური მოთამაშის მთავარი სამოქმედო პანელი -->
+            <div id="active-bidder-action-box" class="rounded-2xl bg-slate-950/85 border border-emerald-400/35 p-4 space-y-3"></div>
+
+            <!-- სწრაფი ფსონი ყველა მოთამაშისთვის ერთდროულად -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold text-slate-400">სწრაფი ფსონები თითოეული მოთამაშისთვის:</div>
+              <div id="all-bidders-quick-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- ტრანსფერების ისტორია -->
+          <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-black text-slate-200">ბოლო ტრანსფერები</h3>
+              <span class="text-[11px] text-slate-400">5,000 მლნ € ბიუჯეტიდან</span>
+            </div>
+            <div id="auction-history-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           საფეხბურთო მოედნის გაფორმება (11 ძირითადი) + სათადარიგო სკამი (5)
+           =================================================================== -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h3 class="text-lg sm:text-xl font-black text-emerald-300">
+              ⚽ გუნდის შემადგენლობა: 11 ძირითადი მოედანზე + 5 სათადარიგო სკამზე
+            </h3>
+            <p class="text-xs text-slate-300">
+              აირჩიეთ მოთამაშე ქვემოთ, ნახეთ მისი განლაგება მწვანე საფეხბურთო მოედანზე და გაცვალეთ ფეხბურთელები ძირითადსა და სკამს შორის.
+            </p>
+          </div>
+          <div id="pitch-player-selector" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="pitch-and-bench-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ეკრანი 3: 1-1 მისტერ ბოქსი (Mr. Box)
+         ===================================================================== -->
+    <section id="screen-mystery" class="hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-black">
+            <span>🎁 1-1 MYSTERY BOX • ცნობილი შეთავაზება vs საიდუმლო ყუთი</span>
+          </div>
+          <h2 id="mystery-headline" class="text-xl sm:text-3xl font-black text-white">
+            1-1 მისტერ ბოქსი: აირჩიე ერთი ყუთი!
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300">
+            პირველ ყუთში ჩანს კონკრეტული ფეხბურთელი და ფასი, ხოლო მეორე ყუთი სრულიად საიდუმლოა (დაფარული ფეხბურთელი და ფასი).
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="btn-new-mystery-pair"
+            type="button"
+            class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-fuchsia-200 border border-fuchsia-400/40 text-xs sm:text-sm font-black"
+          >
+            ახალი 1-1 მისტერ ბოქსი
+          </button>
+          <button
+            id="btn-mystery-back-auction"
+            type="button"
+            class="btn-3d px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black"
+          >
+            ← 3D აუქციონში
+          </button>
+          <button
+            id="btn-mystery-to-penalties"
+            type="button"
+            class="btn-3d px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black"
+          >
+            პენალტები (5-5) →
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div id="mystery-picker-status" class="text-xs sm:text-sm font-bold text-slate-200"></div>
+        <div id="mystery-picker-tabs" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="mystery-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+      <div id="mystery-result-box" class="hidden glass-panel rounded-2xl p-4 border-2 border-fuchsia-400/50 text-sm font-extrabold text-fuchsia-100"></div>
+    </section>
+
+    <!-- =====================================================================
+         ეკრანი 4: 5-5 პენალტების სერია და ტურნირი (2 ან 4 მოთამაშე)
+         ===================================================================== -->
+    <section id="screen-penalties" class="hidden space-y-6">
+      <!-- ტურნირის ბადე (2 მოთამაშეზე: ფინალი | 4 მოთამაშეზე: 1/2 ფინალი 1, 1/2 ფინალი 2 და ფინალი) -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/10 pb-3">
+          <div>
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300">ტურნირის ბადე</div>
+            <h3 id="tournament-stage-heading" class="text-lg sm:text-xl font-black text-white">ფინალი</h3>
+          </div>
+          <div id="tournament-stage-tabs" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div id="tournament-bracket-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+
+      <!-- მიმდინარე პენალტების სერიის სათაური და ანგარიში -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black">
+            <span id="shootout-badge">PENALTY SHOOTOUT • 5-5 დარტყმა</span>
+          </div>
+          <h2 id="shootout-match-title" class="text-xl sm:text-3xl font-black text-white">
+            მოთამაშე 1 vs მოთამაშე 2
+          </h2>
+          <p id="shootout-turn-subtitle" class="text-xs sm:text-sm font-bold text-emerald-300">
+            აირჩიე კარის 6 წერტილიდან ერთ-ერთი!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="rounded-2xl bg-slate-950/90 border border-white/15 px-6 py-3 text-center">
+            <div class="text-[11px] text-slate-400 font-bold">ანგარიში</div>
+            <div id="shootout-score" class="text-2xl sm:text-3xl font-black text-amber-300 tabular-nums">0 : 0</div>
+          </div>
+
+          <button
+            id="btn-restart-shootout"
+            type="button"
+            class="btn-3d px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-white/15 text-xs sm:text-sm font-extrabold"
+          >
+            სერიის თავიდან დაწყება
+          </button>
+        </div>
+      </div>
+
+      <!-- დარტყმების ინდიკატორები (5-5) და გუნდის საშუალო OVR -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass-panel rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="shootout-p1-name" class="text-sm sm:text-base font-black text-emerald-300">მოთამაშე 1</span>
+              <span id="shootout-p1-ovr" class="ml-2 text-xs font-bold text-slate-300">(გუნდის OVR: 85)</span>
+            </div>
+            <span id="shootout-p1-goals" class="text-sm font-black text-white">0 გოლი</span>
+          </div>
+          <div id="shootout-p1-dots" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="shootout-p2-name" class="text-sm sm:text-base font-black text-sky-300">მოთამაშე 2</span>
+              <span id="shootout-p2-ovr" class="ml-2 text-xs font-bold text-slate-300">(გუნდის OVR: 85)</span>
+            </div>
+            <span id="shootout-p2-goals" class="text-sm font-black text-white">0 გოლი</span>
+          </div>
+          <div id="shootout-p2-dots" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- საფეხბურთო კარი 6 სამიზნე წერტილითა და მეკარის ანიმაციით -->
+      <div class="shootout-arena rounded-3xl p-5 sm:p-8 space-y-6">
+        <div class="max-w-3xl mx-auto">
+          <div class="goal-net rounded-t-3xl h-52 sm:h-64 relative flex items-end justify-center p-4">
+            <!-- მეკარე -->
+            <div id="gk-keeper" class="z-10 flex flex-col items-center select-none">
+              <div class="px-2.5 py-0.5 rounded-full bg-slate-950/85 text-amber-300 text-[10px] font-black mb-1" id="gk-name-tag">
+                GK
+              </div>
+              <div class="w-12 h-12 rounded-full bg-amber-300 text-slate-950 font-black flex items-center justify-center border-2 border-white shadow-xl text-sm">
+                🧤
+              </div>
+              <div class="w-16 h-4 -mt-1 rounded-full bg-emerald-400 border border-white/70"></div>
+            </div>
+          </div>
+
+          <!-- პენალტის ნიშნული და ბურთი -->
+          <div class="h-16 sm:h-20 relative flex items-center justify-center">
+            <div class="w-3 h-3 rounded-full bg-white/70 absolute"></div>
+            <div id="penalty-ball" class="relative z-20 w-11 h-11 rounded-full bg-white text-slate-950 border-2 border-slate-900 shadow-2xl flex items-center justify-center text-xl font-black select-none">
+              ⚽
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 სამიზნე ზონა -->
+        <div class="max-w-2xl mx-auto space-y-3">
+          <div class="text-center">
+            <div class="text-xs font-black text-amber-200">აირჩიე კარის 6 წერტილიდან ერთ-ერთი დასარტყმელად</div>
+            <div id="shootout-outcome-text" class="text-xs sm:text-sm font-extrabold text-slate-100 mt-1">
+              დაარტყი კარში!
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <button type="button" data-zone="top-left" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↖ ზედა მარცხენა
+            </button>
+            <button type="button" data-zone="top-center" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↑ ზედა ცენტრი
+            </button>
+            <button type="button" data-zone="top-right" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↗ ზედა მარჯვენა
+            </button>
+            <button type="button" data-zone="bottom-left" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↙ ქვედა მარცხენა
+            </button>
+            <button type="button" data-zone="bottom-center" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↓ ქვედა ცენტრი
+            </button>
+            <button type="button" data-zone="bottom-right" class="pen-zone-btn btn-3d py-3.5 px-2 rounded-2xl bg-slate-900/90 hover:bg-emerald-400 hover:text-slate-950 text-white border border-white/20 text-xs font-black">
+              ↘ ქვედა მარჯვენა
+            </button>
+          </div>
+        </div>
+
+        <!-- მატჩის / ტურნირის გამარჯვებულის ბანერი -->
+        <div id="shootout-winner-banner" class="hidden max-w-2xl mx-auto rounded-3xl bg-gradient-to-br from-amber-400/25 via-emerald-500/20 to-slate-950 border-2 border-amber-300 p-6 text-center space-y-3 shadow-2xl"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. კონსტანტები და 48-კაციანი FIFA ფეხბურთელების ბაზა
+      // =========================================================================
+      const INITIAL_BUDGET = 5000; // 5 მილიარდი € = 5,000 მლნ €
+      const STARTERS_COUNT = 11;
+      const BENCH_COUNT = 5;
+      const MAX_ROSTER = STARTERS_COUNT + BENCH_COUNT; // 16
+      const AUCTION_TIME_LIMIT = 10; // 10 წამი
+      const PENALTY_ROUNDS = 5; // 5-5 დარტყმა
+
+      const PLAYERS_DATABASE = [
+        // ქართველი ვარსკვლავები
+        { name: "ხვიჩა კვარაცხელია", pos: "LW", ovr: 91, club: "PSG", price: 185, tier: "toty", stats: { pac: 91, sho: 87, pas: 86, dri: 94, def: 42, phy: 77 } },
+        { name: "გიორგი მამარდაშვილი", pos: "GK", ovr: 89, club: "Liverpool", price: 135, tier: "special", stats: { pac: 56, sho: 88, pas: 82, dri: 62, def: 52, phy: 90 } },
+        { name: "გიორგი მიქაუტაძე", pos: "ST", ovr: 87, club: "Lyon", price: 115, tier: "special", stats: { pac: 86, sho: 88, pas: 79, dri: 87, def: 38, phy: 81 } },
+        { name: "ოთარ კიტეიშვილი", pos: "CM", ovr: 85, club: "Sturm Graz", price: 90, tier: "gold", stats: { pac: 80, sho: 82, pas: 86, dri: 87, def: 72, phy: 76 } },
+        { name: "გიორგი ქოჩორაშვილი", pos: "CDM", ovr: 84, club: "Levante", price: 85, tier: "gold", stats: { pac: 78, sho: 77, pas: 82, dri: 82, def: 84, phy: 83 } },
+        { name: "ზურიკო დავითაშვილი", pos: "RW", ovr: 84, club: "Saint-Étienne", price: 80, tier: "gold", stats: { pac: 88, sho: 81, pas: 80, dri: 86, def: 44, phy: 74 } },
+        { name: "საბა გოგლიჩიძე", pos: "CB", ovr: 83, club: "Empoli", price: 75, tier: "gold", stats: { pac: 82, sho: 42, pas: 68, dri: 69, def: 84, phy: 85 } },
+        { name: "გიორგი ჩაკვეტაძე", pos: "CAM", ovr: 84, club: "Watford", price: 85, tier: "gold", stats: { pac: 84, sho: 79, pas: 85, dri: 88, def: 48, phy: 70 } },
+
+        // მსოფლიო ლეგენდები და სუპერვარსკვლავები (სულ 48 ფეხბურთელი)
+        { name: "ლიონელ მესი", pos: "RW", ovr: 95, club: "Inter Miami / ICON", price: 320, tier: "icon", stats: { pac: 87, sho: 94, pas: 96, dri: 97, def: 35, phy: 68 } },
+        { name: "კრიშტიანუ რონალდუ", pos: "ST", ovr: 95, club: "Al-Nassr / ICON", price: 315, tier: "icon", stats: { pac: 89, sho: 96, pas: 84, dri: 90, def: 36, phy: 86 } },
+        { name: "კილიან მბაპე", pos: "ST", ovr: 94, club: "Real Madrid", price: 300, tier: "toty", stats: { pac: 97, sho: 93, pas: 83, dri: 94, def: 39, phy: 80 } },
+        { name: "ერლინგ ჰოლანდი", pos: "ST", ovr: 93, club: "Manchester City", price: 290, tier: "toty", stats: { pac: 89, sho: 95, pas: 70, dri: 82, def: 46, phy: 92 } },
+        { name: "ვინისიუს ჟუნიორი", pos: "LW", ovr: 93, club: "Real Madrid", price: 285, tier: "toty", stats: { pac: 95, sho: 88, pas: 84, dri: 95, def: 32, phy: 74 } },
+        { name: "ლამინ იამალი", pos: "RW", ovr: 92, club: "Barcelona", price: 265, tier: "toty", stats: { pac: 91, sho: 85, pas: 89, dri: 94, def: 35, phy: 68 } },
+        { name: "ჯუდ ბელინგემი", pos: "CAM", ovr: 92, club: "Real Madrid", price: 270, tier: "toty", stats: { pac: 84, sho: 90, pas: 88, dri: 92, def: 80, phy: 86 } },
+        { name: "როდრი ერნანდესი", pos: "CDM", ovr: 92, club: "Manchester City", price: 250, tier: "toty", stats: { pac: 68, sho: 82, pas: 91, dri: 86, def: 91, phy: 88 } },
+        { name: "ზინედინ ზიდანი", pos: "CAM", ovr: 94, club: "ICON", price: 295, tier: "icon", stats: { pac: 83, sho: 91, pas: 95, dri: 95, def: 72, phy: 84 } },
+        { name: "რონალდინიო გაუჩო", pos: "LW", ovr: 94, club: "ICON", price: 290, tier: "icon", stats: { pac: 92, sho: 90, pas: 92, dri: 97, def: 38, phy: 79 } },
+        { name: "ფლორიან ვირცი", pos: "CAM", ovr: 91, club: "Bayer Leverkusen", price: 220, tier: "special", stats: { pac: 85, sho: 85, pas: 91, dri: 93, def: 52, phy: 69 } },
+        { name: "ბუკაიო საკა", pos: "RW", ovr: 90, club: "Arsenal", price: 210, tier: "special", stats: { pac: 88, sho: 86, pas: 87, dri: 90, def: 62, phy: 75 } },
+        { name: "ვირჯილ ვან დაიკი", pos: "CB", ovr: 90, club: "Liverpool", price: 185, tier: "special", stats: { pac: 80, sho: 62, pas: 76, dri: 74, def: 92, phy: 91 } },
+        { name: "უილიამ სალიბა", pos: "CB", ovr: 90, club: "Arsenal", price: 190, tier: "special", stats: { pac: 84, sho: 54, pas: 75, dri: 77, def: 91, phy: 88 } },
+        { name: "პედრი გონსალესი", pos: "CM", ovr: 90, club: "Barcelona", price: 205, tier: "special", stats: { pac: 80, sho: 78, pas: 90, dri: 92, def: 73, phy: 72 } },
+        { name: "კოლ პალმერი", pos: "CAM", ovr: 90, club: "Chelsea", price: 215, tier: "special", stats: { pac: 81, sho: 89, pas: 89, dri: 90, def: 50, phy: 74 } },
+        { name: "ალისონ ბეკერი", pos: "GK", ovr: 90, club: "Liverpool", price: 155, tier: "special", stats: { pac: 58, sho: 86, pas: 88, dri: 64, def: 54, phy: 89 } },
+        { name: "მარტინ ედეგორი", pos: "CAM", ovr: 90, club: "Arsenal", price: 195, tier: "special", stats: { pac: 78, sho: 85, pas: 92, dri: 91, def: 66, phy: 71 } },
+        { name: "რაფინია დიასი", pos: "LW", ovr: 89, club: "Barcelona", price: 175, tier: "gold", stats: { pac: 90, sho: 86, pas: 85, dri: 89, def: 55, phy: 76 } },
+        { name: "ნიკო უილიამსი", pos: "LW", ovr: 88, club: "Athletic Club", price: 165, tier: "gold", stats: { pac: 94, sho: 81, pas: 82, dri: 90, def: 43, phy: 75 } },
+        { name: "ჰარი კეინი", pos: "ST", ovr: 91, club: "Bayern Munich", price: 225, tier: "special", stats: { pac: 74, sho: 94, pas: 85, dri: 84, def: 49, phy: 84 } },
+        { name: "ჯამალ მუსიალა", pos: "CAM", ovr: 90, club: "Bayern Munich", price: 215, tier: "special", stats: { pac: 86, sho: 83, pas: 85, dri: 93, def: 58, phy: 71 } },
+        { name: "ფედერიკო ვალვერდე", pos: "CM", ovr: 90, club: "Real Madrid", price: 210, tier: "special", stats: { pac: 89, sho: 86, pas: 86, dri: 86, def: 83, phy: 85 } },
+        { name: "რუბენ დიაში", pos: "CB", ovr: 89, club: "Manchester City", price: 175, tier: "gold", stats: { pac: 74, sho: 49, pas: 73, dri: 71, def: 90, phy: 88 } },
+        { name: "თეო ერნანდესი", pos: "LB", ovr: 89, club: "AC Milan", price: 180, tier: "gold", stats: { pac: 94, sho: 81, pas: 82, dri: 87, def: 82, phy: 87 } },
+        { name: "აშრაფ ჰაკიმი", pos: "RB", ovr: 89, club: "PSG", price: 180, tier: "gold", stats: { pac: 94, sho: 79, pas: 83, dri: 87, def: 80, phy: 80 } },
+        { name: "ბერნარდუ სილვა", pos: "CM", ovr: 89, club: "Manchester City", price: 170, tier: "gold", stats: { pac: 79, sho: 80, pas: 88, dri: 92, def: 70, phy: 71 } },
+        { name: "ლაუტარო მარტინესი", pos: "ST", ovr: 90, club: "Inter Milan", price: 205, tier: "special", stats: { pac: 84, sho: 90, pas: 77, dri: 88, def: 52, phy: 86 } },
+        { name: "ალექსანდრ ისაკი", pos: "ST", ovr: 88, club: "Newcastle", price: 170, tier: "gold", stats: { pac: 88, sho: 88, pas: 76, dri: 87, def: 38, phy: 78 } },
+        { name: "დეკლან რაისი", pos: "CDM", ovr: 89, club: "Arsenal", price: 185, tier: "gold", stats: { pac: 78, sho: 74, pas: 85, dri: 82, def: 88, phy: 86 } },
+        { name: "კევინ დე ბრუინი", pos: "CAM", ovr: 91, club: "Manchester City", price: 195, tier: "special", stats: { pac: 72, sho: 88, pas: 95, dri: 88, def: 65, phy: 78 } },
+        { name: "მარკუს ტურამი", pos: "ST", ovr: 87, club: "Inter Milan", price: 145, tier: "gold", stats: { pac: 87, sho: 85, pas: 76, dri: 85, def: 44, phy: 86 } },
+        { name: "ჯანლუიჯი დონარუმა", pos: "GK", ovr: 89, club: "PSG", price: 145, tier: "gold", stats: { pac: 55, sho: 87, pas: 80, dri: 60, def: 50, phy: 90 } },
+        { name: "ტიბო კურტუა", pos: "GK", ovr: 90, club: "Real Madrid", price: 150, tier: "special", stats: { pac: 54, sho: 88, pas: 78, dri: 61, def: 52, phy: 91 } },
+        { name: "ანტონიო რუდიგერი", pos: "CB", ovr: 89, club: "Real Madrid", price: 170, tier: "gold", stats: { pac: 85, sho: 55, pas: 72, dri: 70, def: 89, phy: 91 } },
+        { name: "ალესანდრო ბასტონი", pos: "CB", ovr: 89, club: "Inter Milan", price: 175, tier: "gold", stats: { pac: 78, sho: 52, pas: 83, dri: 79, def: 90, phy: 86 } },
+        { name: "იოშკო გვარდიოლი", pos: "LB", ovr: 88, club: "Manchester City", price: 165, tier: "gold", stats: { pac: 83, sho: 68, pas: 80, dri: 81, def: 88, phy: 87 } },
+        { name: "ტრენტ ალექსანდერ-არნოლდი", pos: "RB", ovr: 89, club: "Liverpool", price: 175, tier: "gold", stats: { pac: 81, sho: 76, pas: 93, dri: 84, def: 80, phy: 74 } },
+        { name: "ფილ ფოდენი", pos: "RW", ovr: 90, club: "Manchester City", price: 205, tier: "special", stats: { pac: 85, sho: 87, pas: 88, dri: 92, def: 56, phy: 66 } },
+        { name: "მოჰამედ სალაჰი", pos: "RW", ovr: 91, club: "Liverpool", price: 220, tier: "special", stats: { pac: 90, sho: 90, pas: 85, dri: 91, def: 45, phy: 76 } }
+      ];
+
+      // =========================================================================
+      // 2. აპლიკაციის მდგომარეობა (State)
+      // =========================================================================
+      const appState = {
+        mode: 2, // 2 ან 4 მოთამაშე
+        players: [],
+        deck: [],
+        lotIndex: 0,
+        currentCard: null,
+        currentBid: 50,
+        leaderId: null,
+        activeBidderId: 0,
+        selectedPitchPlayerId: 0,
+        timerSeconds: AUCTION_TIME_LIMIT,
+        cardResolved: false,
+        history: [],
+
+        mystery: {
+          pickerId: 0,
+          knownOffer: null,
+          hiddenOffer: null,
+          lastMessage: ""
+        },
+
+        tournament: {
+          currentKey: "final",
+          matches: {
+            sf1: { key: "sf1", label: "ნახევარფინალი 1", pAId: 0, pBId: 1, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" },
+            sf2: { key: "sf2", label: "ნახევარფინალი 2", pAId: 2, pBId: 3, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" },
+            final: { key: "final", label: "ფინალი", pAId: 0, pBId: 1, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" }
+          }
+        },
+
+        shootout: {
+          matchKey: "final",
+          pAId: 0,
+          pBId: 1,
+          turnSlot: 0, // 0 ან 1
+          shots: [[], []],
+          suddenDeath: false,
+          finished: false,
+          winnerSlot: null,
+          animating: false
+        }
+      };
+
+      let countdownInterval = null;
+      let autoAdvanceTimeout = null;
+
+      // =========================================================================
+      // 3. დამხმარე უტილიტები
+      // =========================================================================
+      function shuffleArray(list) {
+        const arr = [...list];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function showToast(text, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const palette = {
+          info: "bg-slate-900/95 border-sky-400/50 text-sky-100",
+          success: "bg-emerald-950/95 border-emerald-400/65 text-emerald-100",
+          warn: "bg-rose-950/95 border-rose-400/65 text-rose-100"
+        };
+        const box = document.createElement("div");
+        box.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-bold ${palette[type] || palette.info}`;
+        box.textContent = text;
+        container.appendChild(box);
+        setTimeout(() => {
+          box.style.opacity = "0";
+          box.style.transition = "opacity 0.25s ease";
+          setTimeout(() => box.remove(), 260);
+        }, 3000);
+      }
+
+      function getInitials(name) {
+        const words = String(name || "FB").trim().split(/\s+/);
+        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+      }
+
+      function getPlayerAverageOvr(player) {
+        if (!player) return 82;
+        const roster = player.starters.length ? player.starters : player.bench;
+        if (!roster.length) return 82;
+        const sum = roster.reduce((acc, item) => acc + item.ovr, 0);
+        return Math.round(sum / roster.length);
+      }
+
+      function getPlayerGoalkeeper(player) {
+        if (!player) return null;
+        const all = [...player.starters, ...player.bench];
+        return all.find((p) => p.pos === "GK") || null;
+      }
+
+      function addCardToPlayerRoster(player, card) {
+        const entry = { ...card };
+        if (player.starters.length < STARTERS_COUNT) {
+          player.starters.push(entry);
+          return "ძირითად 11-ეულში";
+        }
+        if (player.bench.length < BENCH_COUNT) {
+          player.bench.push(entry);
+          return "სათადარიგო სკამზე";
+        }
+        const removed = player.bench.shift();
+        player.bench.push(entry);
+        return `სათადარიგო სკამზე (ჩაანაცვლა ${removed ? removed.name : "მოთამაშე"})`;
+      }
+
+      function swapPitchAndBenchPlayer(playerId, starterIdx, benchIdx) {
+        const player = appState.players[playerId];
+        if (!player) return;
+        const sPlayer = player.starters[starterIdx];
+        const bPlayer = player.bench[benchIdx];
+        if (!sPlayer || !bPlayer) return;
+
+        player.starters[starterIdx] = bPlayer;
+        player.bench[benchIdx] = sPlayer;
+        renderPitchAndBench();
+        showToast(`${player.name}: ${bPlayer.name} გადავიდა მოედანზე, ${sPlayer.name} — სკამზე`, "info");
+      }
+
+      // =========================================================================
+      // 4. ეკრანების გადართვა და Setup რეჟიმის არჩევა
+      // =========================================================================
+      function navigateTo(screenId) {
+        ["setup", "auction", "mystery", "penalties"].forEach((key) => {
+          const el = document.getElementById(`screen-${key}`);
+          if (el) el.classList.toggle("hidden", key !== screenId);
+        });
+
+        if (screenId !== "auction") {
+          stopTimer();
+        } else if (appState.currentCard && !appState.cardResolved) {
+          startTimer();
+        }
+      }
+
+      function selectPlayerMode(modeNum) {
+        const cleanMode = modeNum === 4 ? 4 : 2;
+        appState.mode = cleanMode;
+
+        const btn2 = document.getElementById("btn-mode-2");
+        const btn4 = document.getElementById("btn-mode-4");
+        const grid2 = document.getElementById("setup-grid-2p");
+        const grid4 = document.getElementById("setup-grid-4p");
+        const summary = document.getElementById("setup-summary-text");
+
+        if (cleanMode === 4) {
+          btn4.className = "btn-3d px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-black";
+          btn2.className = "btn-3d px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-black";
+          grid2.classList.add("hidden");
+          grid4.classList.remove("hidden");
+          grid4.classList.add("grid");
+          summary.textContent = "არჩეული რეჟიმი: 4 მოთამაშე (ნახევარფინალები და ფინალი) • 5,000 მლნ € ბიუჯეტი თითოეულს";
+        } else {
+          btn2.className = "btn-3d px-4 py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black";
+          btn4.className = "btn-3d px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-black";
+          grid4.classList.add("hidden");
+          grid4.classList.remove("grid");
+          grid2.classList.remove("hidden");
+          summary.textContent = "არჩეული რეჟიმი: 2 მოთამაშე (ფინალი) • 5,000 მლნ € ბიუჯეტი თითოეულს";
+        }
+      }
+
+      // =========================================================================
+      // 5. თამაშის დაწყება, სეკრეტ ბანქოს დადება და 10-წამიანი აუქციონი
+      // =========================================================================
+      function startGame() {
+        stopTimer();
+        clearTimeout(autoAdvanceTimeout);
+
+        const isFour = appState.mode === 4;
+        const names = isFour
+          ? [
+              document.getElementById("input-4p-1").value.trim() || "მოთამაშე 1",
+              document.getElementById("input-4p-2").value.trim() || "მოთამაშე 2",
+              document.getElementById("input-4p-3").value.trim() || "მოთამაშე 3",
+              document.getElementById("input-4p-4").value.trim() || "მოთამაშე 4"
+            ]
+          : [
+              document.getElementById("input-2p-1").value.trim() || "მოთამაშე 1",
+              document.getElementById("input-2p-2").value.trim() || "მოთამაშე 2"
+            ];
+
+        appState.players = names.map((name, index) => ({
+          id: index,
+          name,
+          budget: INITIAL_BUDGET,
+          starters: [],
+          bench: []
+        }));
+
+        appState.deck = shuffleArray(
+          PLAYERS_DATABASE.map((p, idx) => ({ ...p, uid: `${p.name}-${idx}-${Date.now()}` }))
+        );
+        appState.lotIndex = 0;
+        appState.activeBidderId = 0;
+        appState.selectedPitchPlayerId = 0;
+        appState.history = [];
+
+        appState.mystery = {
+          pickerId: 0,
+          knownOffer: null,
+          hiddenOffer: null,
+          lastMessage: ""
+        };
+
+        const startMatchKey = isFour ? "sf1" : "final";
+        appState.tournament = {
+          currentKey: startMatchKey,
+          matches: {
+            sf1: { key: "sf1", label: "ნახევარფინალი 1", pAId: 0, pBId: 1, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" },
+            sf2: { key: "sf2", label: "ნახევარფინალი 2", pAId: 2, pBId: isFour ? 3 : 1, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" },
+            final: { key: "final", label: "ფინალი", pAId: 0, pBId: 1, shots: [[], []], suddenDeath: false, finished: false, winnerId: null, scoreText: "0 : 0" }
+          }
+        };
+
+        document.getElementById("nav-auction").disabled = false;
+        document.getElementById("nav-mystery").disabled = false;
+        document.getElementById("nav-penalties").disabled = false;
+
+        document.getElementById("auction-mode-pill").textContent = isFour
+          ? "4 მოთამაშე • ნახევარფინალები და ფინალი"
+          : "2 მოთამაშე • ფინალი";
+
+        generateMysteryPair(false);
+        dealNextSecretCard(false);
+        renderAuctionHistory();
+        renderPitchAndBench();
+        loadTournamentMatch(startMatchKey, false);
+        navigateTo("auction");
+
+        showToast(
+          isFour
+            ? "თამაში დაიწყო! 4 მოთამაშე (5,000 მლნ € თითოეულს)"
+            : "თამაში დაიწყო! 2 მოთამაშე (5,000 მლნ € თითოეულს)",
+          "success"
+        );
+      }
+
+      function dealNextSecretCard(notify = true) {
+        stopTimer();
+        clearTimeout(autoAdvanceTimeout);
+
+        if (!appState.deck.length) {
+          appState.deck = shuffleArray(
+            PLAYERS_DATABASE.map((p, idx) => ({ ...p, uid: `${p.name}-re-${idx}-${Date.now()}` }))
+          );
+        }
+
+        const nextCard = appState.deck.pop();
+        appState.lotIndex += 1;
+        appState.currentCard = nextCard;
+        appState.currentBid = nextCard.price;
+        appState.leaderId = null;
+        appState.timerSeconds = AUCTION_TIME_LIMIT;
+        appState.cardResolved = false;
+
+        const flipper = document.getElementById("card-3d-flipper");
+        if (flipper) flipper.classList.remove("is-flipped");
+
+        document.getElementById("auction-lot-label").textContent = `ლოტი #${appState.lotIndex}`;
+        document.getElementById("secret-initial-price").textContent = appState.currentBid.toLocaleString("ka-GE");
+        document.getElementById("live-bid-price").textContent = `${appState.currentBid.toLocaleString("ka-GE")} მლნ €`;
+        document.getElementById("auction-headline").textContent = "დაიდო 1 სეკრეტ 3D ბანქო — 10-წამიანი აუქციონი!";
+        document.getElementById("auction-subline").textContent =
+          `საწყისი ფასი: ${appState.currentBid} მლნ € • დაამატეთ +5, +10 ან +100 მლნ €!`;
+
+        updateFifaCardBack(nextCard, null, nextCard.price);
+        renderBidderInterface();
+        updateTimerView();
+        startTimer();
+
+        if (notify) {
+          showToast(`ახალი 1 სეკრეტ ბანქო დაიდო! საწყისი ფასი: ${appState.currentBid} მლნ €`, "info");
+        }
+      }
+
+      function updateFifaCardBack(card, winnerName, paidPrice) {
+        const backEl = document.getElementById("fifa-card-back");
+        backEl.classList.remove("fifa-icon", "fifa-toty", "fifa-special", "fifa-gold");
+
+        let tierText = "FIFA GOLD";
+        if (card.tier === "icon") {
+          backEl.classList.add("fifa-icon");
+          tierText = "FIFA ICON";
+        } else if (card.tier === "toty") {
+          backEl.classList.add("fifa-toty");
+          tierText = "FIFA TOTY";
+        } else if (card.tier === "special") {
+          backEl.classList.add("fifa-special");
+          tierText = "SPECIAL STAR";
+        } else {
+          backEl.classList.add("fifa-gold");
+        }
+
+        document.getElementById("fifa-card-ovr").textContent = card.ovr;
+        document.getElementById("fifa-card-pos").textContent = card.pos;
+        document.getElementById("fifa-card-club").textContent = card.club;
+        document.getElementById("fifa-card-tier").textContent = tierText;
+        document.getElementById("fifa-card-price").textContent = `${Number(paidPrice).toLocaleString("ka-GE")} მლნ €`;
+        document.getElementById("fifa-card-initials").textContent = getInitials(card.name);
+        document.getElementById("fifa-card-name").textContent = card.name;
+        document.getElementById("fifa-card-winner").textContent = winnerName
+          ? `შეიძინა: ${winnerName}`
+          : "FIFA ბარათი";
+
+        document.getElementById("fifa-stat-pac").textContent = card.stats.pac;
+        document.getElementById("fifa-stat-sho").textContent = card.stats.sho;
+        document.getElementById("fifa-stat-pas").textContent = card.stats.pas;
+        document.getElementById("fifa-stat-dri").textContent = card.stats.dri;
+        document.getElementById("fifa-stat-def").textContent = card.stats.def;
+        document.getElementById("fifa-stat-phy").textContent = card.stats.phy;
+      }
+
+      // =========================================================================
+      // 6. 10-წამიანი ტაიმერი, ფსონების გაზრდა (+5 / +10 / +100) და „კაი, ჰქონდეს!“
+      // =========================================================================
+      function startTimer() {
+        stopTimer();
+        updateTimerView();
+        countdownInterval = setInterval(() => {
+          if (appState.cardResolved) return;
+          appState.timerSeconds -= 1;
+          updateTimerView();
+          if (appState.timerSeconds <= 0) {
+            stopTimer();
+            resolveAuctionLot("timeout");
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (countdownInterval !== null) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+      }
+
+      function updateTimerView() {
+        const secEl = document.getElementById("timer-seconds");
+        const boxEl = document.getElementById("timer-box");
+        if (!secEl || !boxEl) return;
+
+        secEl.textContent = `${Math.max(0, appState.timerSeconds)} წმ`;
+        if (appState.timerSeconds <= 3) {
+          boxEl.className = "rounded-2xl bg-rose-500/25 border-2 border-rose-400 px-5 py-2.5 text-center min-w-[115px] animate-pulse";
+          secEl.className = "text-2xl font-black text-rose-300 tabular-nums";
+        } else {
+          boxEl.className = "rounded-2xl bg-amber-400/15 border-2 border-amber-400 px-5 py-2.5 text-center min-w-[115px]";
+          secEl.className = "text-2xl font-black text-amber-300 tabular-nums";
+        }
+      }
+
+      function increaseBid(bidderId, delta) {
+        if (appState.cardResolved || !appState.currentCard) return;
+        const bidder = appState.players[bidderId];
+        if (!bidder) return;
+
+        const totalCount = bidder.starters.length + bidder.bench.length;
+        if (totalCount >= MAX_ROSTER) {
+          showToast(`${bidder.name}-ს უკვე ჰყავს 16 ფეხბურთელი (11 ძირითადი + 5 სათადარიგო)!`, "warn");
+          return;
+        }
+
+        const proposedBid = appState.currentBid + delta;
+        if (bidder.budget < proposedBid) {
+          showToast(`${bidder.name}-ს არ ჰყოფნის ბიუჯეტი (${proposedBid.toLocaleString("ka-GE")} მლნ €)!`, "warn");
+          return;
+        }
+
+        appState.currentBid = proposedBid;
+        appState.leaderId = bidderId;
+        appState.timerSeconds = AUCTION_TIME_LIMIT;
+
+        // ავტომატურად გადავრთოთ აქტიური მოთამაშის ტაბი შემდეგ მონაწილეზე მოსახერხებელი თამაშისთვის
+        appState.activeBidderId = (bidderId + 1) % appState.players.length;
+
+        document.getElementById("live-bid-price").textContent = `${appState.currentBid.toLocaleString("ka-GE")} მლნ €`;
+        document.getElementById("auction-subline").textContent =
+          `ბოლო ფსონი: ${bidder.name} — ${appState.currentBid.toLocaleString("ka-GE")} მლნ € (+${delta} მლნ €) • ტაიმერი განახლდა (10 წმ)!`;
+
+        renderBidderInterface();
+        updateTimerView();
+        showToast(`${bidder.name}-მ დადო ${appState.currentBid.toLocaleString("ka-GE")} მლნ € (+${delta} მლნ €)`, "info");
+      }
+
+      function concedeLot(concedingPlayerId) {
+        if (appState.cardResolved || !appState.currentCard) return;
+        const conceder = appState.players[concedingPlayerId];
+        if (!conceder) return;
+
+        // თუ უკვე არსებობს სხვა ლიდერი, მას გადაეცემა კარტი; თუ არა — პირველ ხელმისაწვდომ ოპონენტს
+        let winner = null;
+        if (appState.leaderId !== null && appState.leaderId !== concedingPlayerId) {
+          winner = appState.players[appState.leaderId];
+        } else {
+          const candidates = appState.players.filter(
+            (p) =>
+              p.id !== concedingPlayerId &&
+              p.starters.length + p.bench.length < MAX_ROSTER &&
+              p.budget >= appState.currentBid
+          );
+          winner = candidates[0] || null;
+        }
+
+        if (!winner) {
+          showToast("არცერთ ოპონენტს არ შეუძლია ამ კარტის მიღება (ბიუჯეტი ან ადგილი არ ჰყოფნის)!", "warn");
+          return;
+        }
+
+        appState.leaderId = winner.id;
+        showToast(
+          `${conceder.name}-მ თქვა „კაი, ჰქონდეს!“ — კარტი ${appState.currentBid.toLocaleString("ka-GE")} მლნ €-ად გადადის ${winner.name}-ს!`,
+          "success"
+        );
+        resolveAuctionLot("concede");
+      }
+
+      function resolveAuctionLot(reason) {
+        if (appState.cardResolved || !appState.currentCard) return;
+        appState.cardResolved = true;
+        stopTimer();
+
+        const card = appState.currentCard;
+        const finalAmount = appState.currentBid;
+        const flipper = document.getElementById("card-3d-flipper");
+
+        let winner = appState.leaderId !== null ? appState.players[appState.leaderId] : null;
+
+        if (winner && winner.budget >= finalAmount) {
+          winner.budget -= finalAmount;
+          const placementText = addCardToPlayerRoster(winner, card);
+          appState.selectedPitchPlayerId = winner.id;
+
+          updateFifaCardBack(card, winner.name, finalAmount);
+          if (flipper) flipper.classList.add("is-flipped");
+
+          document.getElementById("auction-headline").textContent =
+            `გაიხსნა FIFA კარტი: ${card.name} (${card.ovr} OVR) — მოიგო ${winner.name}-მ!`;
+          document.getElementById("auction-subline").textContent =
+            `ჩამოიჭრა ${finalAmount.toLocaleString("ka-GE")} მლნ € • განთავსდა: ${placementText}`;
+
+          addHistoryRecord(`${winner.name} — ${card.name} (${card.ovr} OVR, ${card.club}) • ${finalAmount.toLocaleString("ka-GE")} მლნ € [${placementText}]`);
+          renderPitchAndBench();
+          renderBidderInterface();
+          showToast(`🎉 ${winner.name}-მ მოიგო ${card.name} (${card.ovr} OVR) ${finalAmount.toLocaleString("ka-GE")} მლნ €-ად!`, "success");
+        } else {
+          updateFifaCardBack(card, "არავის უყიდია", finalAmount);
+          if (flipper) flipper.classList.add("is-flipped");
+          document.getElementById("auction-headline").textContent =
+            `10 წამი გავიდა — ფსონი არ დადებულა (${card.name}, ${card.ovr} OVR)`;
+          document.getElementById("auction-subline").textContent =
+            `ავტომატურად დაიდება შემდეგი სეკრეტ ბანქო...`;
+          addHistoryRecord(`გაუყიდავი ლოტი: ${card.name} (${finalAmount.toLocaleString("ka-GE")} მლნ €)`);
+          renderBidderInterface();
+        }
+
+        clearTimeout(autoAdvanceTimeout);
+        autoAdvanceTimeout = setTimeout(() => {
+          const auctionScreen = document.getElementById("screen-auction");
+          if (auctionScreen && !auctionScreen.classList.contains("hidden") && appState.cardResolved) {
+            dealNextSecretCard(false);
+          }
+        }, 3600);
+      }
+
+      function addHistoryRecord(entry) {
+        appState.history.unshift(entry);
+        if (appState.history.length > 20) appState.history.pop();
+        renderAuctionHistory();
+      }
+
+      function renderAuctionHistory() {
+        const listEl = document.getElementById("auction-history-list");
+        if (!listEl) return;
+        if (!appState.history.length) {
+          listEl.innerHTML = `<div class="text-slate-400">ტრანსფერების ისტორია ჯერ ცარიელია.</div>`;
+          return;
+        }
+        listEl.innerHTML = appState.history
+          .map((line) => `<div class="px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-slate-200 font-semibold">${line}</div>`)
+          .join("");
+      }
+
+      // =========================================================================
+      // 7. ფსონების ინტერფეისის რენდერი
+      // =========================================================================
+      function renderBidderInterface() {
+        const tabsWrap = document.getElementById("active-bidder-tabs");
+        const activeBox = document.getElementById("active-bidder-action-box");
+        const quickList = document.getElementById("all-bidders-quick-list");
+        if (!tabsWrap || !activeBox || !quickList) return;
+
+        tabsWrap.innerHTML = appState.players
+          .map((p) => {
+            const isSelected = appState.activeBidderId === p.id;
+            const isLeader = appState.leaderId === p.id;
+            return `
+              <button
+                type="button"
+                data-select-bidder="${p.id}"
+                class="btn-3d px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 ${
+                  isSelected
+                    ? "bg-emerald-400 text-slate-950 ring-2 ring-white"
+                    : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                }"
+              >
+                <span>${p.name}</span>
+                ${isLeader ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px]">ლიდერი</span>` : ""}
+              </button>
+            `;
+          })
+          .join("");
+
+        const activePlayer = appState.players[appState.activeBidderId] || appState.players[0];
+        if (activePlayer) {
+          const count = activePlayer.starters.length + activePlayer.bench.length;
+          const disabled = appState.cardResolved || count >= MAX_ROSTER;
+          const increments = [5, 10, 100];
+
+          const incButtons = increments
+            .map((step) => {
+              const targetPrice = appState.currentBid + step;
+              const noMoney = activePlayer.budget < targetPrice;
+              return `
+                <button
+                  type="button"
+                  data-bid-player="${activePlayer.id}"
+                  data-bid-step="${step}"
+                  ${disabled || noMoney ? "disabled" : ""}
+                  class="btn-3d px-4 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black"
+                >
+                  +${step} მლნ €
+                </button>
+              `;
+            })
+            .join("");
+
+          activeBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-black text-emerald-300">აქტიური მოთამაშე:</span>
+                <span class="text-base sm:text-lg font-black text-white ml-1">${activePlayer.name}</span>
+              </div>
+              <div class="text-xs font-extrabold text-amber-300">
+                ბიუჯეტი: ${activePlayer.budget.toLocaleString("ka-GE")} მლნ € • გუნდი: ${count}/${MAX_ROSTER}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              ${incButtons}
+              <button
+                type="button"
+                data-concede-player="${activePlayer.id}"
+                ${appState.cardResolved ? "disabled" : ""}
+                class="btn-3d ml-auto px-5 py-3 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs sm:text-sm font-black"
+              >
+                კაი, ჰქონდეს!
+              </button>
+            </div>
+          `;
+        }
+
+        quickList.innerHTML = appState.players
+          .map((p) => {
+            const count = p.starters.length + p.bench.length;
+            const isLeader = appState.leaderId === p.id;
+            const disabled = appState.cardResolved || count >= MAX_ROSTER;
+            return `
+              <div class="rounded-2xl bg-slate-950/70 border ${isLeader ? "border-amber-400" : "border-white/10"} p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-black text-white">${p.name} ${isLeader ? "👑" : ""}</span>
+                  <span class="font-extrabold text-emerald-300">${p.budget.toLocaleString("ka-GE")} მლნ € (${count}/16)</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-bid-player="${p.id}" data-bid-step="5" ${disabled || p.budget < appState.currentBid + 5 ? "disabled" : ""} class="btn-3d px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+5</button>
+                  <button type="button" data-bid-player="${p.id}" data-bid-step="10" ${disabled || p.budget < appState.currentBid + 10 ? "disabled" : ""} class="btn-3d px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+10</button>
+                  <button type="button" data-bid-player="${p.id}" data-bid-step="100" ${disabled || p.budget < appState.currentBid + 100 ? "disabled" : ""} class="btn-3d px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+100</button>
+                  <button type="button" data-concede-player="${p.id}" ${appState.cardResolved ? "disabled" : ""} class="btn-3d ml-auto px-2.5 py-1.5 rounded-xl bg-amber-300 text-slate-950 text-[11px] font-black">კაი, ჰქონდეს!</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      // =========================================================================
+      // 8. საფეხბურთო მოედნის გაფორმება (11 ძირითადი) და სათადარიგო სკამი (5)
+      // =========================================================================
+      function renderPitchAndBench() {
+        const selectorWrap = document.getElementById("pitch-player-selector");
+        const mainView = document.getElementById("pitch-and-bench-view");
+        if (!selectorWrap || !mainView || !appState.players.length) return;
+
+        selectorWrap.innerHTML = appState.players
+          .map((p) => {
+            const active = appState.selectedPitchPlayerId === p.id;
+            const avg = getPlayerAverageOvr(p);
+            return `
+              <button
+                type="button"
+                data-pitch-owner="${p.id}"
+                class="btn-3d px-3.5 py-2 rounded-xl text-xs font-black ${
+                  active ? "bg-emerald-400 text-slate-950 ring-2 ring-white" : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                }"
+              >
+                ${p.name} (${p.starters.length}+${p.bench.length}/16 • OVR ${avg})
+              </button>
+            `;
+          })
+          .join("");
+
+        const owner = appState.players[appState.selectedPitchPlayerId] || appState.players[0];
+        const avgOvr = getPlayerAverageOvr(owner);
+
+        // 11 სლოტის ფორმაციის ხაზები მოედანზე (1-4-3-3 განლაგება)
+        const formationRows = [
+          { label: "შეტევა (3)", indices: [8, 9, 10] },
+          { label: "ნახევარდაცვა (3)", indices: [5, 6, 7] },
+          { label: "დაცვა (4)", indices: [1, 2, 3, 4] },
+          { label: "მეკარე (1)", indices: [0] }
+        ];
+
+        const pitchRowsHtml = formationRows
+          .map((row) => {
+            const cardsHtml = row.indices
+              .map((slotIdx) => {
+                const pl = owner.starters[slotIdx];
+                if (!pl) {
+                  return `
+                    <div class="rounded-2xl bg-slate-950/65 border border-dashed border-white/35 px-2.5 py-2 text-center min-w-[92px] sm:min-w-[112px]">
+                      <div class="text-[10px] font-black text-white/70">სლოტი #${slotIdx + 1}</div>
+                      <div class="text-[11px] font-bold text-emerald-200/75 mt-0.5">თავისუფალი</div>
+                    </div>
+                  `;
+                }
+                const swapBtn =
+                  owner.bench.length > 0
+                    ? `<button type="button" data-swap-owner="${owner.id}" data-starter-idx="${slotIdx}" data-bench-idx="0" class="mt-1 px-2 py-0.5 rounded bg-sky-400 text-slate-950 text-[10px] font-black hover:bg-sky-300">⇄ სკამზე</button>`
+                    : "";
+                return `
+                  <div class="rounded-2xl bg-slate-950/90 border border-amber-300/70 px-2.5 py-2 text-center min-w-[98px] sm:min-w-[122px] shadow-xl">
+                    <div class="flex items-center justify-center gap-1 text-[10px] font-black text-amber-300">
+                      <span>${pl.pos}</span>
+                      <span>•</span>
+                      <span>OVR ${pl.ovr}</span>
+                    </div>
+                    <div class="text-xs font-black text-white truncate max-w-[115px] mx-auto mt-0.5">${pl.name}</div>
+                    ${swapBtn}
+                  </div>
+                `;
+              })
+              .join("");
+
+            return `
+              <div class="relative z-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                ${cardsHtml}
+              </div>
+            `;
+          })
+          .join("");
+
+        const benchSlotsHtml = Array.from({ length: BENCH_COUNT })
+          .map((_, bIdx) => {
+            const bPl = owner.bench[bIdx];
+            if (!bPl) {
+              return `
+                <div class="rounded-2xl bg-slate-950/60 border border-dashed border-white/15 px-3.5 py-3 flex items-center justify-between text-xs text-slate-400">
+                  <span>სათადარიგო #${bIdx + 1}</span>
+                  <span>თავისუფალი</span>
+                </div>
+              `;
+            }
+            const toPitchBtn =
+              owner.starters.length > 0
+                ? `<button type="button" data-swap-owner="${owner.id}" data-starter-idx="0" data-bench-idx="${bIdx}" class="btn-3d px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-[11px] font-black">↑ მოედანზე</button>`
+                : "";
+            return `
+              <div class="rounded-2xl bg-slate-950/90 border border-sky-400/35 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs sm:text-sm font-black text-white">${bPl.name}</div>
+                  <div class="text-[11px] font-bold text-sky-300">${bPl.pos} • OVR ${bPl.ovr} • ${bPl.club}</div>
+                </div>
+                ${toPitchBtn}
+              </div>
+            `;
+          })
+          .join("");
+
+        mainView.innerHTML = `
+          <div class="lg:col-span-7 space-y-2">
+            <div class="flex items-center justify-between text-xs font-black text-emerald-300 px-1">
+              <span>🏟️ ${owner.name} — ძირითადი 11-ეული (${owner.starters.length}/11)</span>
+              <span>საშუალო OVR: ${avgOvr} • ბიუჯეტი: ${owner.budget.toLocaleString("ka-GE")} მლნ €</span>
+            </div>
+            <div class="football-pitch-bg rounded-3xl p-4 sm:p-6 min-h-[410px] flex flex-col justify-between gap-4">
+              <div class="penalty-box-top"></div>
+              <div class="penalty-box-bottom"></div>
+              ${pitchRowsHtml}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3">
+            <div class="flex items-center justify-between text-xs font-black text-sky-300 px-1">
+              <span>🪑 სათადარიგო სკამი (${owner.bench.length}/5)</span>
+              <span>მაქს. 16 მოთამაშე</span>
+            </div>
+            <div class="rounded-3xl bg-slate-950/75 border border-white/15 p-4 space-y-2.5">
+              ${benchSlotsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 9. 1-1 მისტერ ბოქსი (Mr. Box) — ცნობილი შეთავაზება vs საიდუმლო ყუთი
+      // =========================================================================
+      function generateMysteryPair(notify = true) {
+        const shuffled = shuffleArray(PLAYERS_DATABASE);
+        const visibleCard = shuffled[0];
+        const hiddenCard = shuffled[1] || PLAYERS_DATABASE[0];
+
+        appState.mystery.knownOffer = {
+          card: visibleCard,
+          price: visibleCard.price,
+          opened: false
+        };
+        appState.mystery.hiddenOffer = {
+          card: hiddenCard,
+          price: hiddenCard.price,
+          opened: false
+        };
+
+        renderMysteryBoxView();
+        if (notify) {
+          showToast("ახალი 1-1 მისტერ ბოქსი მზადაა!", "info");
+        }
+      }
+
+      function claimMysteryBox(boxType) {
+        const picker = appState.players[appState.mystery.pickerId] || appState.players[0];
+        if (!picker) return;
+
+        const offer = boxType === "known" ? appState.mystery.knownOffer : appState.mystery.hiddenOffer;
+        if (!offer || offer.opened) return;
+
+        const currentCount = picker.starters.length + picker.bench.length;
+        if (currentCount >= MAX_ROSTER) {
+          showToast(`${picker.name}-ს უკვე ჰყავს 16 ფეხბურთელი (11+5)!`, "warn");
+          return;
+        }
+
+        if (picker.budget < offer.price) {
+          showToast(`${picker.name}-ს არ ჰყოფნის ${offer.price.toLocaleString("ka-GE")} მლნ €!`, "warn");
+          return;
+        }
+
+        offer.opened = true;
+        picker.budget -= offer.price;
+        const zone = addCardToPlayerRoster(picker, offer.card);
+        appState.selectedPitchPlayerId = picker.id;
+
+        const msg =
+          boxType === "known"
+            ? `${picker.name}-მ აირჩია ცნობილი შეთავაზების ყუთი და მიიღო ${offer.card.name} (${offer.card.ovr} OVR, ${offer.card.club}) ${offer.price.toLocaleString("ka-GE")} მლნ €-ად [${zone}]!`
+            : `${picker.name}-მ გახსნა საიდუმლო მისტერ ბოქსი და ამოუვიდა ${offer.card.name} (${offer.card.ovr} OVR, ${offer.card.club}) — ფასი: ${offer.price.toLocaleString("ka-GE")} მლნ € [${zone}]!`;
+
+        appState.mystery.lastMessage = msg;
+        renderPitchAndBench();
+        renderBidderInterface();
+        renderMysteryBoxView();
+        showToast(msg, "success");
+      }
+
+      function renderMysteryBoxView() {
+        const picker = appState.players[appState.mystery.pickerId] || appState.players[0];
+        if (!picker || !appState.mystery.knownOffer || !appState.mystery.hiddenOffer) return;
+
+        document.getElementById("mystery-headline").textContent =
+          `1-1 მისტერ ბოქსი: ${picker.name} ირჩევს ერთ ყუთს!`;
+
+        document.getElementById("mystery-picker-status").innerHTML = appState.players
+          .map(
+            (p) =>
+              `<span class="${p.id === picker.id ? "text-fuchsia-300 font-black" : "text-slate-300"}">${p.name}: ${p.budget.toLocaleString("ka-GE")} მლნ € (${p.starters.length}+${p.bench.length}/16)</span>`
+          )
+          .join(" • ");
+
+        document.getElementById("mystery-picker-tabs").innerHTML = appState.players
+          .map((p) => {
+            const active = p.id === picker.id;
+            return `
+              <button
+                type="button"
+                data-mystery-picker="${p.id}"
+                class="btn-3d px-3.5 py-2 rounded-xl text-xs font-black ${
+                  active ? "bg-fuchsia-400 text-slate-950 ring-2 ring-white" : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                }"
+              >
+                ${p.name}
+              </button>
+            `;
+          })
+          .join("");
+
+        const known = appState.mystery.knownOffer;
+        const hidden = appState.mystery.hiddenOffer;
+
+        document.getElementById("mystery-cards-container").innerHTML = `
+          <!-- ყუთი #1: ცნობილი შეთავაზება -->
+          <div class="glass-panel rounded-3xl p-6 border-2 border-emerald-400/55 flex flex-col justify-between space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">ყუთი #1 • ცნობილი შეთავაზება</span>
+              <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black">${known.price.toLocaleString("ka-GE")} მლნ €</span>
+            </div>
+
+            <div class="text-center space-y-2 my-auto">
+              <div class="w-20 h-20 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-2xl font-black text-emerald-300">
+                ${getInitials(known.card.name)}
+              </div>
+              <h3 class="text-2xl font-black text-white">${known.card.name}</h3>
+              <p class="text-xs font-bold text-slate-300">${known.card.pos} • OVR ${known.card.ovr} • ${known.card.club}</p>
+            </div>
+
+            <button
+              type="button"
+              data-claim-mystery="known"
+              ${known.opened ? "disabled" : ""}
+              class="btn-3d w-full py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-black"
+            >
+              ${known.opened ? "უკვე არჩეულია" : `ავირჩიო ცნობილი შეთავაზება (${known.price.toLocaleString("ka-GE")} მლნ €)`}
+            </button>
+          </div>
+
+          <!-- ყუთი #2: სრულიად საიდუმლო (ფასიც და ფეხბურთელიც დაფარულია) -->
+          <div class="glass-panel rounded-3xl p-6 border-2 border-fuchsia-400/65 flex flex-col justify-between space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-fuchsia-500/20 text-fuchsia-200 text-xs font-black">ყუთი #2 • საიდუმლო მისტერ ბოქსი</span>
+              <span class="px-3 py-1 rounded-full bg-fuchsia-400 text-slate-950 text-xs font-black">
+                ${hidden.opened ? `${hidden.price.toLocaleString("ka-GE")} მლნ €` : "??? მლნ €"}
+              </span>
+            </div>
+
+            <div class="text-center space-y-2 my-auto">
+              <div class="w-20 h-20 mx-auto rounded-2xl bg-fuchsia-500/20 border-2 border-fuchsia-300/65 flex items-center justify-center text-3xl font-black text-fuchsia-200">
+                ${hidden.opened ? getInitials(hidden.card.name) : "???"}
+              </div>
+              <h3 class="text-2xl font-black text-fuchsia-200">
+                ${hidden.opened ? hidden.card.name : "საიდუმლო ფეხბურთელი (???)"}
+              </h3>
+              <p class="text-xs font-bold text-slate-300">
+                ${
+                  hidden.opened
+                    ? `${hidden.card.pos} • OVR ${hidden.card.ovr} • ${hidden.card.club} • ${hidden.price.toLocaleString("ka-GE")} მლნ €`
+                    : "ფეხბურთელიც და ფასიც სრულიად დაფარულია გახსნამდე!"
+                }
+              </p>
+            </div>
+
+            <button
+              type="button"
+              data-claim-mystery="secret"
+              ${hidden.opened ? "disabled" : ""}
+              class="btn-3d w-full py-3.5 rounded-2xl bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 text-sm font-black"
+            >
+              ${hidden.opened ? "უკვე გახსნილია" : "ავირჩიო საიდუმლო მისტერ ბოქსი ???"}
+            </button>
+          </div>
+        `;
+
+        const resBox = document.getElementById("mystery-result-box");
+        if (appState.mystery.lastMessage) {
+          resBox.classList.remove("hidden");
+          resBox.textContent = appState.mystery.lastMessage;
+        } else {
+          resBox.classList.add("hidden");
+        }
+      }
+
+      // =========================================================================
+      // 10. 5-5 პენალტების სერია და ტურნირი (2 ან 4 მოთამაშე, OVR გავლენით)
+      // =========================================================================
+      function getMatchPlayers(matchObj) {
+        const pA = appState.players[matchObj.pAId] || appState.players[0];
+        const pB = appState.players[matchObj.pBId] || appState.players[1] || appState.players[0];
+        return { pA, pB };
+      }
+
+      function syncMatchFromShootout() {
+        const key = appState.shootout.matchKey || "final";
+        const matchObj = appState.tournament.matches[key];
+        if (!matchObj) return;
+
+        const g0 = appState.shootout.shots[0].filter((x) => x === "goal").length;
+        const g1 = appState.shootout.shots[1].filter((x) => x === "goal").length;
+
+        matchObj.shots = [[...appState.shootout.shots[0]], [...appState.shootout.shots[1]]];
+        matchObj.suddenDeath = appState.shootout.suddenDeath;
+        matchObj.finished = appState.shootout.finished;
+        matchObj.scoreText = `${g0} : ${g1}`;
+
+        if (appState.shootout.finished && appState.shootout.winnerSlot !== null) {
+          const winnerId = appState.shootout.winnerSlot === 0 ? matchObj.pAId : matchObj.pBId;
+          matchObj.winnerId = winnerId;
+
+          if (key === "sf1") {
+            appState.tournament.matches.final.pAId = winnerId;
+          } else if (key === "sf2") {
+            appState.tournament.matches.final.pBId = winnerId;
+          }
+        }
+      }
+
+      function loadTournamentMatch(matchKey, notify = false) {
+        const safeKey = appState.mode === 4 ? matchKey : "final";
+        const matchObj = appState.tournament.matches[safeKey] || appState.tournament.matches.final;
+        appState.tournament.currentKey = safeKey;
+
+        const s0 = matchObj.shots[0] || [];
+        const s1 = matchObj.shots[1] || [];
+        const turnSlot = s0.length > s1.length ? 1 : 0;
+
+        appState.shootout = {
+          matchKey: safeKey,
+          pAId: matchObj.pAId,
+          pBId: matchObj.pBId,
+          turnSlot,
+          shots: [[...s0], [...s1]],
+          suddenDeath: Boolean(matchObj.suddenDeath),
+          finished: Boolean(matchObj.finished),
+          winnerSlot: matchObj.winnerId === null ? null : (matchObj.winnerId === matchObj.pAId ? 0 : 1),
+          animating: false
+        };
+
+        resetBallAndKeeper();
+        document.getElementById("shootout-winner-banner").classList.add("hidden");
+        document.getElementById("shootout-outcome-text").textContent = "დაარტყი კარში!";
+        renderShootoutUI();
+
+        if (notify) {
+          const { pA, pB } = getMatchPlayers(matchObj);
+          showToast(`ეტაპი: ${matchObj.label} (${pA.name} vs ${pB.name})`, "info");
+        }
+      }
+
+      function restartCurrentShootout() {
+        const key = appState.shootout.matchKey || "final";
+        const matchObj = appState.tournament.matches[key];
+        if (!matchObj) return;
+
+        matchObj.shots = [[], []];
+        matchObj.suddenDeath = false;
+        matchObj.finished = false;
+        matchObj.winnerId = null;
+        matchObj.scoreText = "0 : 0";
+
+        loadTournamentMatch(key, false);
+        showToast(`${matchObj.label}-ის 5-5 პენალტების სერია თავიდან დაიწყო!`, "info");
+      }
+
+      function resetBallAndKeeper() {
+        const ball = document.getElementById("penalty-ball");
+        const keeper = document.getElementById("gk-keeper");
+        if (ball) ball.style.transform = "translate(0px, 0px) scale(1)";
+        if (keeper) keeper.style.transform = "translate(0px, 0px) rotate(0deg)";
+      }
+
+      function getCurrentTaker(slot) {
+        const matchObj = appState.tournament.matches[appState.shootout.matchKey] || appState.tournament.matches.final;
+        const playerId = slot === 0 ? matchObj.pAId : matchObj.pBId;
+        const owner = appState.players[playerId];
+        const kickIdx = appState.shootout.shots[slot].length;
+        const roster = owner && owner.starters.length ? owner.starters : owner ? owner.bench : [];
+
+        if (roster.length) {
+          return roster[kickIdx % roster.length];
+        }
+        return { name: "ხვიჩა კვარაცხელია", pos: "LW", ovr: 91 };
+      }
+
+      function executePenaltyShot(zone) {
+        if (appState.shootout.finished || appState.shootout.animating) return;
+        appState.shootout.animating = true;
+
+        const matchObj = appState.tournament.matches[appState.shootout.matchKey] || appState.tournament.matches.final;
+        const { pA, pB } = getMatchPlayers(matchObj);
+
+        const shooterSlot = appState.shootout.turnSlot;
+        const defenderSlot = shooterSlot === 0 ? 1 : 0;
+
+        const shooterOwner = shooterSlot === 0 ? pA : pB;
+        const defenderOwner = defenderSlot === 0 ? pA : pB;
+
+        const taker = getCurrentTaker(shooterSlot);
+        const shooterAvgOvr = getPlayerAverageOvr(shooterOwner);
+        const defenderAvgOvr = getPlayerAverageOvr(defenderOwner);
+        const defenderGk = getPlayerGoalkeeper(defenderOwner);
+        const gkOvr = defenderGk ? defenderGk.ovr : defenderAvgOvr;
+
+        const zones = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+        const gkDiveZone = zones[Math.floor(Math.random() * zones.length)];
+
+        const ballMoves = {
+          "top-left": "translate(-145px, -155px) scale(0.84)",
+          "top-center": "translate(0px, -155px) scale(0.84)",
+          "top-right": "translate(145px, -155px) scale(0.84)",
+          "bottom-left": "translate(-145px, -82px) scale(0.84)",
+          "bottom-center": "translate(0px, -82px) scale(0.84)",
+          "bottom-right": "translate(145px, -82px) scale(0.84)"
+        };
+
+        const gkMoves = {
+          "top-left": "translate(-100px, -22px) rotate(-18deg)",
+          "top-center": "translate(0px, -22px) rotate(0deg)",
+          "top-right": "translate(100px, -22px) rotate(18deg)",
+          "bottom-left": "translate(-100px, 14px) rotate(-14deg)",
+          "bottom-center": "translate(0px, 10px) rotate(0deg)",
+          "bottom-right": "translate(100px, 14px) rotate(14deg)"
+        };
+
+        const ballEl = document.getElementById("penalty-ball");
+        const gkEl = document.getElementById("gk-keeper");
+        if (ballEl) ballEl.style.transform = ballMoves[zone] || "translate(0px, -120px)";
+        if (gkEl) gkEl.style.transform = gkMoves[gkDiveZone] || "translate(0px, 0px)";
+
+        // გუნდის საშუალო OVR-ისა და მეკარის OVR-ის გავლენა შანსებზე
+        const ovrAdvantage = (shooterAvgOvr - gkOvr) * 0.008 + (taker.ovr - 85) * 0.006;
+        const sameCorner = gkDiveZone === zone;
+        const baseProb = sameCorner ? 0.34 : 0.78;
+        const finalGoalProb = Math.max(0.18, Math.min(0.95, baseProb + ovrAdvantage));
+
+        const roll = Math.random();
+        let shotResult = "goal";
+        if (roll > finalGoalProb) {
+          shotResult = sameCorner ? "saved" : "miss";
+        }
+
+        appState.shootout.shots[shooterSlot].push(shotResult);
+        syncMatchFromShootout();
+
+        const outcomeEl = document.getElementById("shootout-outcome-text");
+        if (shotResult === "goal") {
+          outcomeEl.textContent = `⚽ გოლი! ${taker.name} (${shooterOwner.name}) ზუსტად ურტყამს!`;
+          outcomeEl.className = "text-xs sm:text-sm font-extrabold text-emerald-300 mt-1";
+        } else if (shotResult === "saved") {
+          outcomeEl.textContent = `🧤 მოიგერია! ${defenderGk ? defenderGk.name : defenderOwner.name}-ის მეკარემ აიღო!`;
+          outcomeEl.className = "text-xs sm:text-sm font-extrabold text-rose-300 mt-1";
+        } else {
+          outcomeEl.textContent = `❌ აცილება! ${taker.name}-მ კარს ააცილა!`;
+          outcomeEl.className = "text-xs sm:text-sm font-extrabold text-amber-300 mt-1";
+        }
+
+        renderShootoutUI();
+
+        setTimeout(() => {
+          advanceShootoutState();
+          resetBallAndKeeper();
+          appState.shootout.animating = false;
+          renderShootoutUI();
+        }, 920);
+      }
+
+      function advanceShootoutState() {
+        const s0 = appState.shootout.shots[0];
+        const s1 = appState.shootout.shots[1];
+        const g0 = s0.filter((x) => x === "goal").length;
+        const g1 = s1.filter((x) => x === "goal").length;
+
+        if (!appState.shootout.suddenDeath) {
+          const left0 = PENALTY_ROUNDS - s0.length;
+          const left1 = PENALTY_ROUNDS - s1.length;
+
+          if (g0 > g1 + left1) {
+            concludeShootout(0);
+            return;
+          }
+          if (g1 > g0 + left0) {
+            concludeShootout(1);
+            return;
+          }
+
+          if (s0.length >= PENALTY_ROUNDS && s1.length >= PENALTY_ROUNDS) {
+            if (g0 > g1) {
+              concludeShootout(0);
+              return;
+            }
+            if (g1 > g0) {
+              concludeShootout(1);
+              return;
+            }
+            appState.shootout.suddenDeath = true;
+            appState.shootout.turnSlot = 0;
+            syncMatchFromShootout();
+            showToast("5-5 დარტყმის შემდეგ ფრეა! იწყება Sudden Death!", "info");
+            return;
+          }
+
+          appState.shootout.turnSlot = s0.length > s1.length ? 1 : 0;
+        } else {
+          if (s0.length === s1.length && s0.length > PENALTY_ROUNDS) {
+            if (g0 > g1) {
+              concludeShootout(0);
+              return;
+            }
+            if (g1 > g0) {
+              concludeShootout(1);
+              return;
+            }
+            appState.shootout.turnSlot = 0;
+          } else {
+            appState.shootout.turnSlot = s0.length > s1.length ? 1 : 0;
+          }
+        }
+
+        syncMatchFromShootout();
+      }
+
+      function concludeShootout(winnerSlot) {
+        appState.shootout.finished = true;
+        appState.shootout.winnerSlot = winnerSlot;
+        syncMatchFromShootout();
+
+        const matchObj = appState.tournament.matches[appState.shootout.matchKey] || appState.tournament.matches.final;
+        const { pA, pB } = getMatchPlayers(matchObj);
+        const winnerPlayer = winnerSlot === 0 ? pA : pB;
+        const g0 = appState.shootout.shots[0].filter((x) => x === "goal").length;
+        const g1 = appState.shootout.shots[1].filter((x) => x === "goal").length;
+
+        const banner = document.getElementById("shootout-winner-banner");
+        banner.classList.remove("hidden");
+
+        if (appState.mode === 4 && appState.shootout.matchKey === "sf1") {
+          banner.innerHTML = `
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300">ნახევარფინალი 1 დასრულდა</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-white">🎟️ ფინალში გავიდა: ${winnerPlayer.name}!</h3>
+            <p class="text-sm text-slate-200">ანგარიში: <strong class="text-amber-300">${pA.name} ${g0} : ${g1} ${pB.name}</strong></p>
+            <div class="pt-2">
+              <button type="button" data-load-match="sf2" class="btn-3d px-6 py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm">
+                ნახევარფინალი 2-ზე გადასვლა →
+              </button>
+            </div>
+          `;
+        } else if (appState.mode === 4 && appState.shootout.matchKey === "sf2") {
+          const finalistA = appState.players[appState.tournament.matches.final.pAId] || pA;
+          banner.innerHTML = `
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300">ნახევარფინალი 2 დასრულდა</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-white">🎟️ ფინალის მეორე მონაწილე: ${winnerPlayer.name}!</h3>
+            <p class="text-sm text-slate-200">
+              ანგარიში: <strong class="text-amber-300">${pA.name} ${g0} : ${g1} ${pB.name}</strong> • ფინალი: <strong class="text-emerald-300">${finalistA.name} vs ${winnerPlayer.name}</strong>
+            </p>
+            <div class="pt-2">
+              <button type="button" data-load-match="final" class="btn-3d px-6 py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm">
+                🏆 ფინალის დაწყება (${finalistA.name} vs ${winnerPlayer.name}) →
+              </button>
+            </div>
+          `;
+        } else {
+          banner.innerHTML = `
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300">ტურნირის ჩემპიონი გამოვლინდა</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-white">🏆 ჩემპიონია: ${winnerPlayer.name}!</h3>
+            <p class="text-sm text-slate-200">ფინალის ანგარიში: <strong class="text-amber-300">${pA.name} ${g0} : ${g1} ${pB.name}</strong></p>
+            <div class="pt-2">
+              <button type="button" id="btn-banner-replay" class="btn-3d px-6 py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm">
+                პენალტების თავიდან თამაში
+              </button>
+            </div>
+          `;
+        }
+
+        showToast(`🏆 ${matchObj.label}: გამარჯვებულია ${winnerPlayer.name} (${g0}:${g1})!`, "success");
+      }
+
+      function renderTournamentBracket() {
+        const heading = document.getElementById("tournament-stage-heading");
+        const tabsWrap = document.getElementById("tournament-stage-tabs");
+        const cardsWrap = document.getElementById("tournament-bracket-cards");
+        if (!heading || !tabsWrap || !cardsWrap) return;
+
+        const currentKey = appState.shootout.matchKey || "final";
+        const currentMatch = appState.tournament.matches[currentKey] || appState.tournament.matches.final;
+
+        if (appState.mode === 4) {
+          heading.textContent = `4-მოთამაშიანი ტურნირი • ${currentMatch.label}`;
+          const stages = [
+            { key: "sf1", label: "1/2 ფინალი 1" },
+            { key: "sf2", label: "1/2 ფინალი 2" },
+            { key: "final", label: "🏆 ფინალი" }
+          ];
+          tabsWrap.innerHTML = stages
+            .map((st) => {
+              const active = st.key === currentKey;
+              return `
+                <button
+                  type="button"
+                  data-load-match="${st.key}"
+                  class="btn-3d px-3.5 py-2 rounded-xl text-xs font-black ${
+                    active ? "bg-amber-400 text-slate-950 ring-2 ring-white" : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                  }"
+                >
+                  ${st.label}
+                </button>
+              `;
+            })
+            .join("");
+
+          cardsWrap.className = "grid grid-cols-1 md:grid-cols-3 gap-3 text-xs";
+          cardsWrap.innerHTML = ["sf1", "sf2", "final"]
+            .map((k) => {
+              const m = appState.tournament.matches[k];
+              const { pA, pB } = getMatchPlayers(m);
+              const winText =
+                m.winnerId !== null
+                  ? `<span class="text-emerald-300 font-black">გამარჯვებული: ${appState.players[m.winnerId]?.name || ""}</span>`
+                  : `<span class="text-slate-400">მიმდინარე / მოსალოდნელი</span>`;
+              return `
+                <div class="rounded-2xl bg-slate-950/80 border ${currentKey === k ? "border-amber-400" : "border-white/10"} p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-black text-amber-300">${m.label}</span>
+                    <span class="font-black text-white">${m.scoreText}</span>
+                  </div>
+                  <div class="text-slate-200 font-bold">${pA.name} <span class="text-slate-400">vs</span> ${pB.name}</div>
+                  <div>${winText}</div>
+                </div>
+              `;
+            })
+            .join("");
+        } else {
+          heading.textContent = "2-მოთამაშიანი ტურნირი • პირდაპირი ფინალი";
+          tabsWrap.innerHTML = `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-black">ფინალი (2 მოთამაშე)</span>`;
+          const fm = appState.tournament.matches.final;
+          const { pA, pB } = getMatchPlayers(fm);
+          cardsWrap.className = "grid grid-cols-1 gap-3 text-xs";
+          cardsWrap.innerHTML = `
+            <div class="rounded-2xl bg-slate-950/80 border border-emerald-400/45 p-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-black text-white text-sm">🏆 ფინალი: ${pA.name} vs ${pB.name}</div>
+              <div class="font-black text-amber-300 text-sm">ანგარიში: ${fm.scoreText}</div>
+            </div>
+          `;
+        }
+      }
+
+      function renderShootoutUI() {
+        const matchObj = appState.tournament.matches[appState.shootout.matchKey] || appState.tournament.matches.final;
+        const { pA, pB } = getMatchPlayers(matchObj);
+        const g0 = appState.shootout.shots[0].filter((x) => x === "goal").length;
+        const g1 = appState.shootout.shots[1].filter((x) => x === "goal").length;
+
+        renderTournamentBracket();
+
+        document.getElementById("shootout-badge").textContent = `${matchObj.label.toUpperCase()} • PENALTY SHOOTOUT • 5-5`;
+        document.getElementById("shootout-match-title").textContent =
+          `${matchObj.label}: ${pA.name} vs ${pB.name}${appState.shootout.suddenDeath ? " (SUDDEN DEATH)" : ""}`;
+        document.getElementById("shootout-score").textContent = `${g0} : ${g1}`;
+
+        document.getElementById("shootout-p1-name").textContent = pA.name;
+        document.getElementById("shootout-p2-name").textContent = pB.name;
+        document.getElementById("shootout-p1-ovr").textContent = `(გუნდის OVR: ${getPlayerAverageOvr(pA)})`;
+        document.getElementById("shootout-p2-ovr").textContent = `(გუნდის OVR: ${getPlayerAverageOvr(pB)})`;
+        document.getElementById("shootout-p1-goals").textContent = `${g0} გოლი`;
+        document.getElementById("shootout-p2-goals").textContent = `${g1} გოლი`;
+
+        const renderDots = (arr) => {
+          const len = Math.max(PENALTY_ROUNDS, arr.length);
+          let out = "";
+          for (let i = 0; i < len; i++) {
+            const val = arr[i];
+            if (val === "goal") {
+              out += `<span class="w-8 h-8 rounded-full bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center shadow">⚽</span>`;
+            } else if (val === "saved") {
+              out += `<span class="w-8 h-8 rounded-full bg-rose-500 text-white font-black text-xs flex items-center justify-center shadow">🧤</span>`;
+            } else if (val === "miss") {
+              out += `<span class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shadow">✕</span>`;
+            } else {
+              out += `<span class="w-8 h-8 rounded-full bg-slate-800 border border-white/15 text-slate-400 font-bold text-xs flex items-center justify-center">${i + 1}</span>`;
+            }
+          }
+          return out;
+        };
+
+        document.getElementById("shootout-p1-dots").innerHTML = renderDots(appState.shootout.shots[0]);
+        document.getElementById("shootout-p2-dots").innerHTML = renderDots(appState.shootout.shots[1]);
+
+        const defenderOwner = appState.shootout.turnSlot === 0 ? pB : pA;
+        const defenderGk = getPlayerGoalkeeper(defenderOwner);
+        document.getElementById("gk-name-tag").textContent = defenderGk ? defenderGk.name : `${defenderOwner.name} GK`;
+
+        const subtitleEl = document.getElementById("shootout-turn-subtitle");
+        if (appState.shootout.finished) {
+          const winP = appState.shootout.winnerSlot === 0 ? pA : pB;
+          subtitleEl.textContent = `${matchObj.label} დასრულდა! გამარჯვებულია ${winP.name}!`;
+        } else {
+          const activeP = appState.shootout.turnSlot === 0 ? pA : pB;
+          const taker = getCurrentTaker(appState.shootout.turnSlot);
+          const kickNumber = appState.shootout.shots[appState.shootout.turnSlot].length + 1;
+          subtitleEl.textContent =
+            `დარტყმა #${kickNumber} • ურტყამს ${activeP.name} — ფეხბურთელი: ${taker.name} (${taker.pos}, OVR ${taker.ovr})`;
+        }
+
+        document.querySelectorAll(".pen-zone-btn").forEach((btn) => {
+          btn.disabled = appState.shootout.finished || appState.shootout.animating;
+        });
+      }
+
+      function resetAllToSetup() {
+        stopTimer();
+        clearTimeout(autoAdvanceTimeout);
+        document.getElementById("nav-auction").disabled = true;
+        document.getElementById("nav-mystery").disabled = true;
+        document.getElementById("nav-penalties").disabled = true;
+        navigateTo("setup");
+        showToast("დაბრუნდით მთავარ ეკრანზე", "info");
+      }
+
+      // =========================================================================
+      // 11. DOMContentLoaded ინიციალიზაცია, დელეგირება და window მიბმა
+      // =========================================================================
+      function bindEvents() {
+        // ნავიგაცია
+        document.getElementById("nav-setup").addEventListener("click", () => navigateTo("setup"));
+        document.getElementById("nav-auction").addEventListener("click", () => navigateTo("auction"));
+        document.getElementById("nav-mystery").addEventListener("click", () => {
+          renderMysteryBoxView();
+          navigateTo("mystery");
+        });
+        document.getElementById("nav-penalties").addEventListener("click", () => {
+          loadTournamentMatch(appState.tournament.currentKey || "final", false);
+          navigateTo("penalties");
+        });
+        document.getElementById("nav-reset").addEventListener("click", resetAllToSetup);
+
+        // Setup ეკრანის ღილაკები
+        document.getElementById("btn-mode-2").addEventListener("click", () => selectPlayerMode(2));
+        document.getElementById("btn-mode-4").addEventListener("click", () => selectPlayerMode(4));
+        document.getElementById("btn-start-game").addEventListener("click", startGame);
+
+        // აუქციონის ზედა ღილაკები
+        document.getElementById("btn-deal-next-card").addEventListener("click", () => dealNextSecretCard(true));
+        document.getElementById("btn-open-mystery-from-auction").addEventListener("click", () => {
+          renderMysteryBoxView();
+          navigateTo("mystery");
+        });
+        document.getElementById("btn-open-penalties-from-auction").addEventListener("click", () => {
+          loadTournamentMatch(appState.mode === 4 ? "sf1" : "final", true);
+          navigateTo("penalties");
+        });
+
+        // მისტერ ბოქსის ღილაკები
+        document.getElementById("btn-new-mystery-pair").addEventListener("click", () => generateMysteryPair(true));
+        document.getElementById("btn-mystery-back-auction").addEventListener("click", () => navigateTo("auction"));
+        document.getElementById("btn-mystery-to-penalties").addEventListener("click", () => {
+          loadTournamentMatch(appState.mode === 4 ? "sf1" : "final", true);
+          navigateTo("penalties");
+        });
+
+        // პენალტების სერიის ღილაკები
+        document.getElementById("btn-restart-shootout").addEventListener("click", restartCurrentShootout);
+        document.querySelectorAll(".pen-zone-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const zone = btn.getAttribute("data-zone");
+            if (zone) executePenaltyShot(zone);
+          });
+        });
+
+        // დინამიკური ელემენტების სუფთა დელეგირება
+        document.addEventListener("click", (ev) => {
+          const target = ev.target.closest("button");
+          if (!target) return;
+
+          if (target.hasAttribute("data-select-bidder")) {
+            const id = Number(target.getAttribute("data-select-bidder"));
+            appState.activeBidderId = id;
+            renderBidderInterface();
+            return;
+          }
+
+          if (target.hasAttribute("data-bid-player")) {
+            const pId = Number(target.getAttribute("data-bid-player"));
+            const step = Number(target.getAttribute("data-bid-step"));
+            increaseBid(pId, step);
+            return;
+          }
+
+          if (target.hasAttribute("data-concede-player")) {
+            const pId = Number(target.getAttribute("data-concede-player"));
+            concedeLot(pId);
+            return;
+          }
+
+          if (target.hasAttribute("data-pitch-owner")) {
+            const oId = Number(target.getAttribute("data-pitch-owner"));
+            appState.selectedPitchPlayerId = oId;
+            renderPitchAndBench();
+            return;
+          }
+
+          if (target.hasAttribute("data-swap-owner")) {
+            const oId = Number(target.getAttribute("data-swap-owner"));
+            const sIdx = Number(target.getAttribute("data-starter-idx"));
+            const bIdx = Number(target.getAttribute("data-bench-idx"));
+            swapPitchAndBenchPlayer(oId, sIdx, bIdx);
+            return;
+          }
+
+          if (target.hasAttribute("data-mystery-picker")) {
+            const pId = Number(target.getAttribute("data-mystery-picker"));
+            appState.mystery.pickerId = pId;
+            renderMysteryBoxView();
+            return;
+          }
+
+          if (target.hasAttribute("data-claim-mystery")) {
+            const boxType = target.getAttribute("data-claim-mystery");
+            claimMysteryBox(boxType);
+            return;
+          }
+
+          if (target.hasAttribute("data-load-match")) {
+            const mKey = target.getAttribute("data-load-match");
+            loadTournamentMatch(mKey, true);
+            return;
+          }
+
+          if (target.id === "btn-banner-replay") {
+            restartCurrentShootout();
+          }
+        });
+      }
+
+      // გლობალური window მიბმა საიმედოობისთვის
+      window.FootballDraftApp = {
+        selectPlayerMode,
+        startGame,
+        dealNextSecretCard,
+        increaseBid,
+        concedeLot,
+        generateMysteryPair,
+        claimMysteryBox,
+        loadTournamentMatch,
+        executePenaltyShot,
+        restartCurrentShootout,
+        navigateTo
+      };
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          bindEvents();
+          selectPlayerMode(2);
+          navigateTo("setup");
+        });
+      } else {
+        bindEvents();
+        selectPlayerMode(2);
+        navigateTo("setup");
+      }
+    })();
+  </script>
+</body>
+</html>
